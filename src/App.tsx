@@ -13,6 +13,7 @@ import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { InteractiveDishStage } from './components/InteractiveDishStage';
 import { MobileActionBar } from './components/MobileActionBar';
+import { PopularDishes } from './components/PopularDishes';
 import { Navbar } from './components/Navbar';
 import { OfficialMenu } from './components/OfficialMenu';
 import { ReservationModal } from './components/ReservationModal';
@@ -128,6 +129,7 @@ function BraseiroApp() {
 
         <main className="pb-20 md:pb-0">
           <Hero onOpenReserve={() => openReserve()} />
+          <PopularDishes />
           <InteractiveDishStage
             onOpenReserveWithNotes={(notes) => openReserve({ notes })}
           />
