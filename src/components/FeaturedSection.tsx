@@ -75,9 +75,9 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenReserve 
                   containerHeight={420}
                   imageHeight={420}
                   radius={18}
-                  rotateAmplitude={0}
-                  scaleOnHover={1}
-                  glare={0}
+                  rotateAmplitude={8}
+                  scaleOnHover={1.03}
+                  glare={0.28}
                   glareColor="#f6deb0"
                   shadow={0.55}
                   showTooltip={false}
@@ -101,7 +101,7 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenReserve 
                             onError={() =>
                               setFailedImages((prev) => ({ ...prev, [item.id]: true }))
                             }
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#161820] text-[#dfb774]">
@@ -172,9 +172,9 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenReserve 
                   containerHeight={215}
                   imageHeight={215}
                   radius={18}
-                  rotateAmplitude={0}
-                  scaleOnHover={1}
-                  glare={0}
+                  rotateAmplitude={7}
+                  scaleOnHover={1.03}
+                  glare={0.26}
                   glareColor="#f6deb0"
                   shadow={0.5}
                   showTooltip={false}
@@ -283,7 +283,7 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenReserve 
                 <button
                   type="button"
                   onClick={onOpenReserve}
-                  className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#16171d]/85 text-[#fbf1dc] border border-[#d4a359]/45 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,opacity,transform] hover:bg-[#d4a359]/15 hover:border-[#eed4a3]"
+                  className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#16171d]/85 text-[#fbf1dc] border border-[#d4a359]/45 text-sm font-medium whitespace-nowrap transition-all hover:bg-[#d4a359]/15 hover:border-[#eed4a3]"
                 >
                   Reservar Experiência
                 </button>
@@ -329,7 +329,7 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenReserve 
               </div>
               <a
                 href="#cardapio-completo"
-                className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#16171d]/85 text-[#fbf1dc] border border-[#d4a359]/45 text-sm font-medium whitespace-nowrap shrink-0 transition-[background-color,border-color,color,opacity,transform] hover:bg-[#d4a359]/15 hover:border-[#eed4a3]"
+                className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#16171d]/85 text-[#fbf1dc] border border-[#d4a359]/45 text-sm font-medium whitespace-nowrap shrink-0 transition-all hover:bg-[#d4a359]/15 hover:border-[#eed4a3]"
               >
                 Explorar Cortes &amp; Guarnições
               </a>

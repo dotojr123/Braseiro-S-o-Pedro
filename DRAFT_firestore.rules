@@ -1,0 +1,174 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isEmailVerified() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'artnaweb2022@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() <= 160
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'guestName', 'guestEmail', 'guestPhone',
+          'date', 'time', 'partySize', 'seating', 'notes',
+          'status', 'calendarEventId', 'gmailMessageId', 'sheetSynced',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'guestName', 'guestEmail', 'guestPhone',
+          'date', 'time', 'partySize', 'seating', 'notes',
+          'status', 'calendarEventId', 'gmailMessageId', 'sheetSynced',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 100
+        && data.guestEmail is string && data.guestEmail.size() <= 160
+        && data.guestPhone is string && data.guestPhone.size() <= 32
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.time is string && data.time.size() >= 4 && data.time.size() <= 16
+        && data.partySize is string && data.partySize.size() >= 1 && data.partySize.size() <= 32
+        && data.seating is string && data.seating.size() <= 40
+        && data.seating in ['Salão Principal', 'Próximo à Área Kids', 'Almoço Executivo', 'Mesa do Chef']
+        && data.notes is string && data.notes.size() <= 300
+        && data.status is string && data.status.size() <= 20
+        && data.status in ['pendente', 'confirmada', 'cancelada']
+        && data.calendarEventId is string && data.calendarEventId.size() <= 160
+        && data.gmailMessageId is string && data.gmailMessageId.size() <= 160
+        && data.sheetSynced is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceLog(data) {
+      return data.keys().hasAll(['ownerId', 'workspaceApp', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'workspaceApp', 'summary', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.workspaceApp is string && data.workspaceApp.size() <= 20
+        && data.workspaceApp in ['gmail', 'calendar', 'contacts', 'sheets']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // Startup connectivity probe
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admin registry (read-only for self)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, write: if false;
+    }
+
+    // Private User Profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Table Reservations
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId) && (
+        (isEmailVerified() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+      allow list: if isEmailVerified() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(reservationId)
+        && isEmailVerified()
+        && isValidReservation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && (incoming().status == 'pendente' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reservationId)
+        && isEmailVerified()
+        && isValidReservation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'cancelada'
+            && (
+              (incoming().status == 'cancelada' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+              (incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['calendarEventId', 'gmailMessageId', 'sheetSynced', 'notes', 'updatedAt']))
+            )
+          )
+        );
+      allow delete: if isValidId(reservationId) && isAdmin();
+    }
+
+    // Google Workspace Sync Audit Logs
+    match /workspaceLogs/{logId} {
+      allow get: if isValidId(logId) && (
+        (isEmailVerified() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+      allow list: if isEmailVerified() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(logId)
+        && isEmailVerified()
+        && isValidWorkspaceLog(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if isValidId(logId) && isAdmin();
+    }
+  }
+}

@@ -51,9 +51,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReserve }) => {
                   containerHeight={300}
                   imageHeight={300}
                   radius={18}
-                  rotateAmplitude={0}
-                  scaleOnHover={1}
-                  glare={0}
+                  rotateAmplitude={8}
+                  scaleOnHover={1.03}
+                  glare={0.26}
                   glareColor="#f6deb0"
                   shadow={0.5}
                   showTooltip={false}

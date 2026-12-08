@@ -45,7 +45,6 @@ import {
 } from '../services/workspaceService';
 import { formatDateBR, isSafeHttpUrl } from '../utils/validation';
 import FoldText from './reactbits/FoldText';
-import { plural } from '../utils/plural';
 
 interface WorkspaceConciergeProps {
   authReady: boolean;
@@ -204,7 +203,7 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
     try {
       const items = await listCalendarEvents(accessToken);
       setCalendarEvents(items);
-      setStatusBanner(`${plural(items.length, 'evento carregado', 'eventos carregados')} do Google Calendar.`);
+      setStatusBanner(`${items.length} evento(s) carregado(s) do Google Calendar.`);
     } catch (err) {
       setErrorBanner(
         err instanceof Error ? err.message : 'Erro ao consultar Google Calendar.'
@@ -221,7 +220,7 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
     try {
       const items = await listRecentGmailMessages(accessToken);
       setGmailMessages(items);
-      setStatusBanner(`${plural(items.length, 'mensagem recente carregada', 'mensagens recentes carregadas')} do Gmail.`);
+      setStatusBanner(`${items.length} mensagem(ns) recente(s) carregada(s) do Gmail.`);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Erro ao consultar Gmail.');
     } finally {
@@ -236,7 +235,7 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
     try {
       const items = await listGoogleContacts(accessToken);
       setContacts(items);
-      setStatusBanner(`${plural(items.length, 'contato carregado', 'contatos carregados')} do Google Contacts.`);
+      setStatusBanner(`${items.length} contato(s) carregado(s) do Google Contacts.`);
     } catch (err) {
       setErrorBanner(
         err instanceof Error ? err.message : 'Erro ao carregar Google Contacts.'
@@ -408,7 +407,7 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
     if (!accessToken) return;
     setPendingConfirm({
       title: 'Criar Planilha no Google Sheets?',
-      description: `Será criada uma nova planilha no Google Sheets com ${plural(reservations.length, 'reserva salva', 'reservas salvas')}.`,
+      description: `Será criada uma nova planilha no Google Sheets com ${reservations.length} reserva(s) salva(s).`,
       details: [
         'Título: Braseiro São Pedro — Controle de Reservas',
         'Aba: Reservas Braseiro',
@@ -435,7 +434,7 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
     }
     setPendingConfirm({
       title: 'Adicionar Reservas ao Google Sheets?',
-      description: `${reservations.length === 1 ? 'Será adicionada 1 linha' : `Serão adicionadas ${reservations.length} linhas`} na aba "${sheetPreview.sheetName}" da planilha "${sheetPreview.title}".`,
+      description: `Serão adicionadas ${reservations.length} linha(s) na aba "${sheetPreview.sheetName}" da planilha "${sheetPreview.title}".`,
       details: [
         `Planilha: ${sheetPreview.title}`,
         `Aba: ${sheetPreview.sheetName}`,
@@ -456,7 +455,7 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
         setSheetPreview(updatedPreview);
         await recordLog(
           'sheets',
-          `${plural(reservations.length, 'reserva exportada', 'reservas exportadas')} para ${sheetPreview.title}`
+          `Exportadas ${reservations.length} reserva(s) para ${sheetPreview.title}`
         );
         setStatusBanner(`Reservas adicionadas à planilha "${sheetPreview.title}".`);
       },

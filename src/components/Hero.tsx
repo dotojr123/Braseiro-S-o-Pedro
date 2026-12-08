@@ -100,7 +100,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenReserve }) => {
               loop
               muted
               playsInline
-              preload="metadata"
+              preload="auto"
               aria-label="Vídeo cinematográfico de corte nobre grelhado na brasa com alecrim no Braseiro São Pedro"
               onError={() => setVideoFailed(true)}
               className="relative z-10 w-full h-full object-cover rounded-[28px] brightness-95 contrast-105"

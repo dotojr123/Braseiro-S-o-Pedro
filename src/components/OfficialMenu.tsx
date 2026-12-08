@@ -142,7 +142,7 @@ export const OfficialMenu: React.FC = () => {
           role="tabpanel"
           className="rounded-[18px] border border-[#d4a359]/25 bg-gradient-to-b from-[#1c1e26]/90 to-[#0f1015]/95 p-6 sm:p-10 shadow-[0_18px_44px_rgba(0,0,0,0.45)] overflow-hidden"
         >
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, x: 16 }}

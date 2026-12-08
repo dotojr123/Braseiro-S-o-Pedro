@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { motion, MotionConfig, useScroll, useSpring } from 'motion/react';
 import { AmbienceGallery } from './components/AmbienceGallery';
@@ -14,14 +14,12 @@ import { Hero } from './components/Hero';
 import { InteractiveDishStage } from './components/InteractiveDishStage';
 import { Navbar } from './components/Navbar';
 import { OfficialMenu } from './components/OfficialMenu';
+import ClickSpark from './components/reactbits/ClickSpark';
 import { ReservationModal } from './components/ReservationModal';
+import { WorkspaceConcierge } from './components/WorkspaceConcierge';
 import { googleSignIn, initAuth, logout } from './services/firebase';
 import { upsertUserProfile } from './services/firestoreService';
 import { Reservation, ReservationDraft } from './types';
-
-const WorkspaceConcierge = lazy(() =>
-  import('./components/WorkspaceConcierge').then((m) => ({ default: m.WorkspaceConcierge }))
-);
 
 function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();
@@ -84,7 +82,14 @@ function BraseiroApp() {
   }, []);
 
   return (
-    <>
+    <ClickSpark
+      sparkColor={['#f6deb0', '#dfb774', '#d4a359']}
+      sparkSize={9}
+      sparkRadius={22}
+      sparkCount={8}
+      duration={440}
+      glow={0.65}
+    >
       <div className="min-h-screen bg-[#0f1014] text-[#f5efe6]">
         <ScrollProgressBar />
         <Navbar onOpenReserve={() => openReserve()} />
@@ -97,7 +102,6 @@ function BraseiroApp() {
           <FeaturedSection onOpenReserve={() => openReserve()} />
           <OfficialMenu />
           <AmbienceGallery />
-          <Suspense fallback={<div className="min-h-[320px]" aria-hidden="true" />}>
           <WorkspaceConcierge
             authReady={authReady}
             user={user}
@@ -108,7 +112,6 @@ function BraseiroApp() {
             onLogout={handleLogout}
             onOpenReserveWithPrefill={openReserve}
           />
-          </Suspense>
           <Footer onOpenReserve={() => openReserve()} />
         </main>
 
@@ -121,7 +124,7 @@ function BraseiroApp() {
           onSignInRequest={handleGoogleSignIn}
         />
       </div>
-    </>
+    </ClickSpark>
   );
 }
 
