@@ -154,15 +154,15 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
           onClick={onClose}
           className="fixed inset-0 z-50 bg-[#06070a]/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-[520px] rounded-[18px] border border-[#d4a359]/40 bg-gradient-to-b from-[#1a1c24] to-[#111217] p-6 sm:p-8 shadow-[0_28px_70px_rgba(0,0,0,0.8)] my-auto"
           >
@@ -170,7 +170,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar modal de reserva"
-          className="absolute top-4 right-4 w-9 h-9 rounded-full border border-[#d4a359]/30 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3]"
+          className="press-scale absolute top-4 right-4 w-9 h-9 rounded-full border border-[#d4a359]/30 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3]"
         >
           <X size={18} />
         </button>
@@ -392,7 +392,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="flex-1 inline-flex items-center justify-center min-h-[46px] px-6 py-2.5 rounded-full bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] text-sm font-semibold disabled:opacity-60 transition-transform hover:-translate-y-0.5"
+              className="hover-lift flex-1 inline-flex items-center justify-center min-h-[46px] px-6 py-2.5 rounded-full bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] text-sm font-semibold disabled:opacity-60"
             >
               {submitting
                 ? 'Salvando Reserva...'

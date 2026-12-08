@@ -1,0 +1,420 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const PIN_VH_MULTIPLE = 3.2;
+const IMMERSE_OVERFILL = 1.08;
+const ENTRY_DELAY = 0.15;
+const CARD_START_SCALE = 1;
+
+export type HeroScrubProps = {
+  id?: string;
+  frameCount: number;
+  frameUrl: (index: number) => string;
+  titleTop: string;
+  titleBottom: string;
+  bgClassName?: string;
+  accentHex?: string;
+  defaultAspect?: number;
+  fallbackPosterUrl?: string;
+  srTitle?: string;
+  topSlot?: React.ReactNode;
+  bottomSlot?: React.ReactNode;
+};
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const update = () => setReduced(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, []);
+  return reduced;
+}
+
+export function HeroScrub({
+  id,
+  frameCount,
+  frameUrl,
+  titleTop,
+  titleBottom,
+  bgClassName = 'bg-[#0a0b0e]',
+  accentHex = '#14110b',
+  defaultAspect = 16 / 9,
+  fallbackPosterUrl,
+  srTitle,
+  topSlot,
+  bottomSlot,
+}: HeroScrubProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imagesRef = useRef<HTMLImageElement[]>([]);
+  const lastDrawnRef = useRef<number>(-1);
+  const bgRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const titleTopRef = useRef<HTMLParagraphElement>(null);
+  const titleBottomRef = useRef<HTMLParagraphElement>(null);
+  const topSlotRef = useRef<HTMLDivElement>(null);
+  const bottomSlotRef = useRef<HTMLDivElement>(null);
+
+  const [ready, setReady] = useState(false);
+  const [framesOk, setFramesOk] = useState(true);
+  const [aspect, setAspect] = useState<number>(defaultAspect);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    let cancelled = false;
+    let errored = 0;
+    const count = reduced ? Math.min(1, frameCount) : frameCount;
+    const images: HTMLImageElement[] = new Array(count);
+    imagesRef.current = images;
+
+    const onFirstReady = (img: HTMLImageElement) => {
+      if (cancelled) return;
+      const canvas = canvasRef.current;
+      if (canvas && img.naturalWidth && img.naturalHeight) {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0);
+        lastDrawnRef.current = 0;
+        setAspect(img.naturalWidth / img.naturalHeight);
+      }
+      setReady(true);
+    };
+
+    const onErr = () => {
+      errored++;
+      if (!cancelled && (reduced || errored >= 5)) setFramesOk(false);
+    };
+
+    const loadOne = (i: number) => {
+      const img = new window.Image();
+      img.decoding = 'async';
+      if (i < 4) {
+        (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high';
+      }
+      img.onerror = onErr;
+      if (i === 0) {
+        img.onload = () => onFirstReady(img);
+      }
+      img.src = frameUrl(i);
+      images[i] = img;
+    };
+
+    const initialCount = Math.min(20, count);
+    for (let i = 0; i < initialCount; i++) loadOne(i);
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    if (!reduced && initialCount < count) {
+      const BATCH = 20;
+      let cursor = initialCount;
+      const loadNext = () => {
+        if (cancelled) return;
+        const end = Math.min(count, cursor + BATCH);
+        for (let i = cursor; i < end; i++) loadOne(i);
+        cursor = end;
+        if (cursor < count) timer = setTimeout(loadNext, 80);
+      };
+      timer = setTimeout(loadNext, 180);
+    }
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (!cancelled && !images[0]?.complete) setFramesOk(false);
+    }, 4500);
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [reduced, frameCount, frameUrl]);
+
+  // Entry animation
+  useEffect(() => {
+    if (reduced) return;
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ delay: ENTRY_DELAY });
+      tl.from(bgRef.current, { opacity: 0, duration: 0.75, ease: 'power2.out' });
+      tl.from(cardRef.current, { opacity: 0, duration: 0.65, ease: 'power3.out' }, 0.15);
+      tl.from(titleTopRef.current, { opacity: 0, y: 20, duration: 0.55, ease: 'power3.out' }, 0.22);
+      tl.from(titleBottomRef.current, { opacity: 0, y: -20, duration: 0.55, ease: 'power3.out' }, 0.28);
+      if (topSlotRef.current) {
+        tl.from(topSlotRef.current, { opacity: 0, y: 12, duration: 0.45, ease: 'power3.out' }, 0.18);
+      }
+      if (bottomSlotRef.current) {
+        tl.from(bottomSlotRef.current, { opacity: 0, y: 14, duration: 0.45, ease: 'power3.out' }, 0.34);
+      }
+    }, sectionRef);
+    return () => ctx.revert();
+  }, [reduced]);
+
+  // Scroll-driven choreography — sticky layout without ScrollTrigger pin
+  useEffect(() => {
+    if (reduced || !ready || !framesOk) return;
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const ctx = gsap.context(() => {
+      const startScale = () => CARD_START_SCALE;
+      const immerseScale = () => IMMERSE_OVERFILL;
+
+      const isLoaded = (i: number) => {
+        const img = imagesRef.current[i];
+        return !!img && img.complete && img.naturalWidth > 0;
+      };
+
+      const drawFrame = (index: number) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        let useIdx = index;
+        if (!isLoaded(useIdx)) {
+          let found = -1;
+          for (let d = 1; d < frameCount; d++) {
+            if (useIdx - d >= 0 && isLoaded(useIdx - d)) {
+              found = useIdx - d;
+              break;
+            }
+            if (useIdx + d < frameCount && isLoaded(useIdx + d)) {
+              found = useIdx + d;
+              break;
+            }
+          }
+          if (found === -1) return;
+          useIdx = found;
+        }
+        if (lastDrawnRef.current === useIdx) return;
+        const img = imagesRef.current[useIdx];
+        const ctx2 = canvas.getContext('2d');
+        if (!ctx2 || !img) return;
+        ctx2.drawImage(img, 0, 0, canvas.width, canvas.height);
+        lastDrawnRef.current = useIdx;
+      };
+
+      gsap.set(cardRef.current, { scale: startScale(), transformOrigin: '50% 50%' });
+
+      const master = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.4,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const p = self.progress;
+            const mapped = gsap.utils.clamp(0, 1, (p - 0.15) / 0.63);
+            const frameIdx = Math.min(frameCount - 1, Math.floor(mapped * frameCount));
+            drawFrame(frameIdx);
+          },
+        },
+      });
+
+      master.to(cardRef.current, { scale: 1.02, ease: 'power2.out', duration: 0.15 }, 0);
+      master.to(
+        titleTopRef.current,
+        {
+          x: () => (window.innerWidth < 768 ? '-70vw' : '-60vw'),
+          ease: 'power2.inOut',
+          duration: 0.15,
+        },
+        0
+      );
+      master.to(
+        titleBottomRef.current,
+        {
+          x: () => (window.innerWidth < 768 ? '70vw' : '60vw'),
+          ease: 'power2.inOut',
+          duration: 0.15,
+        },
+        0
+      );
+
+      if (topSlotRef.current) {
+        master.to(topSlotRef.current, { opacity: 0, y: -12, ease: 'power1.in', duration: 0.14 }, 0.04);
+      }
+      if (bottomSlotRef.current) {
+        master.to(
+          bottomSlotRef.current,
+          { opacity: 0, y: 12, ease: 'power1.in', duration: 0.14 },
+          0.04
+        );
+      }
+
+      master.to(cardRef.current, { scale: immerseScale(), ease: 'power2.in', duration: 0.63 }, 0.15);
+      master.to(titleTopRef.current, { opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.15);
+      master.to(titleBottomRef.current, { opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.15);
+
+      master.to(
+        cardRef.current,
+        { scale: startScale(), ease: 'power3.inOut', duration: 0.22 },
+        0.78
+      );
+      master.to(
+        titleTopRef.current,
+        {
+          x: 0,
+          opacity: 1,
+          ease: 'power2.inOut',
+          duration: 0.22,
+        },
+        0.78
+      );
+      master.to(
+        titleBottomRef.current,
+        {
+          x: 0,
+          opacity: 1,
+          ease: 'power2.inOut',
+          duration: 0.22,
+        },
+        0.78
+      );
+      if (topSlotRef.current) {
+        master.to(
+          topSlotRef.current,
+          { opacity: 1, y: 0, ease: 'power2.out', duration: 0.18 },
+          0.82
+        );
+      }
+      if (bottomSlotRef.current) {
+        master.to(
+          bottomSlotRef.current,
+          { opacity: 1, y: 0, ease: 'power2.out', duration: 0.18 },
+          0.82
+        );
+      }
+
+      ScrollTrigger.refresh();
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [ready, framesOk, reduced, aspect, frameCount]);
+
+  const tallHeight = reduced ? undefined : `${(PIN_VH_MULTIPLE + 1) * 100}vh`;
+
+  return (
+    <section
+      id={id}
+      ref={sectionRef}
+      className={`relative w-full overflow-clip text-[#f5efe6] ${bgClassName} ${
+        reduced ? 'min-h-[92svh]' : ''
+      }`}
+      style={tallHeight ? { height: tallHeight } : undefined}
+      aria-label={srTitle || `${titleTop} ${titleBottom}`}
+    >
+      {srTitle && <h1 className="sr-only">{srTitle}</h1>}
+
+      <div
+        ref={stickyRef}
+        className="sticky top-0 flex min-h-[100svh] h-[100svh] w-full flex-col items-center justify-center overflow-hidden"
+      >
+        <div
+          ref={bgRef}
+          aria-hidden="true"
+          className="absolute inset-0 z-0"
+          style={{ backgroundColor: accentHex }}
+        />
+        <div aria-hidden="true" className="absolute inset-0 z-0 bg-black/35" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 75% 48% at 50% 38%, rgba(212, 163, 89, 0.2) 0%, rgba(0, 0, 0, 0) 60%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, transparent 52%, rgba(10, 11, 14, 0.72) 100%)',
+          }}
+        />
+
+        {topSlot && (
+          <div
+            ref={topSlotRef}
+            className="absolute inset-x-4 top-[84px] sm:top-[92px] z-20 flex flex-col items-center text-center pointer-events-none"
+          >
+            <div className="pointer-events-auto">{topSlot}</div>
+          </div>
+        )}
+
+        <div className="relative z-10 flex h-full w-full flex-col items-center justify-end pb-24 sm:pb-28 md:pb-12 gap-2 sm:gap-3">
+          <div
+            ref={cardRef}
+            className="absolute inset-0 z-0 h-full w-full overflow-hidden will-change-transform bg-[#0d0e12]"
+          >
+            {framesOk ? (
+              <canvas
+                ref={canvasRef}
+                aria-hidden="true"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              fallbackPosterUrl && (
+                <img
+                  src={fallbackPosterUrl}
+                  alt={srTitle || `${titleTop} ${titleBottom}`}
+                  className="h-full w-full object-cover"
+                />
+              )
+            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a0b0e]/65 via-[#0a0b0e]/28 to-[#0a0b0e]/85"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 shadow-[inset_0_0_120px_rgba(0,0,0,0.55)]"
+            />
+          </div>
+
+          <p
+            ref={titleTopRef}
+            aria-hidden="true"
+            className="relative z-10 font-serif font-semibold uppercase text-[#eed4a3] text-center select-none will-change-transform drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
+            style={{
+              fontSize: 'clamp(2.75rem, 8.5vw, 6.75rem)',
+              lineHeight: 0.88,
+              letterSpacing: '-0.03em',
+            }}
+          >
+            {titleTop}
+          </p>
+
+          <p
+            ref={titleBottomRef}
+            aria-hidden="true"
+            className="relative z-10 font-serif font-semibold italic uppercase text-[#d4a359] text-center select-none will-change-transform drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
+            style={{
+              fontSize: 'clamp(2.75rem, 8.5vw, 6.75rem)',
+              lineHeight: 0.88,
+              letterSpacing: '-0.03em',
+            }}
+          >
+            {titleBottom}
+          </p>
+        </div>
+
+        {bottomSlot && (
+          <div
+            ref={bottomSlotRef}
+            className="absolute inset-x-4 bottom-[74px] sm:bottom-[80px] md:bottom-8 z-20 flex flex-col items-center text-center pointer-events-none"
+          >
+            <div className="pointer-events-auto">{bottomSlot}</div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

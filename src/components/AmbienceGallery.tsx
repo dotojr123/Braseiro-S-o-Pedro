@@ -2,10 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Flame, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { GALLERY_ITEMS } from '../data/menuData';
-import FoldText from './reactbits/FoldText';
 import TiltedCard from './reactbits/TiltedCard';
 
-const LUXURY_EASE = [0.22, 1, 0.36, 1] as const;
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export const AmbienceGallery: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<(typeof GALLERY_ITEMS)[number] | null>(
@@ -32,25 +31,8 @@ export const AmbienceGallery: React.FC = () => {
           <p className="text-xs tracking-[0.2em] uppercase text-[#dfb774] mb-2">
             Atmosfera &amp; Hospitalidade
           </p>
-          <h2 className="font-serif font-medium text-[clamp(2rem,4vw,2.85rem)] text-[#eed4a3]">
-            <FoldText
-              text="Ambiente & Gastronomia"
-              splitBy="char"
-              hinge="top"
-              foldStyle="paper"
-              duration={0.65}
-              stagger={0.03}
-              foldAngle={90}
-              creaseShading={0.5}
-              trigger="scroll"
-              hoverRefold={true}
-              refoldRadius={130}
-              refoldAngle={34}
-              fontSize="clamp(2rem, 4vw, 2.85rem)"
-              fontWeight={500}
-              color="#eed4a3"
-              className="font-serif !tracking-[0.005em] !leading-[1.15]"
-            />
+          <h2 className="font-serif font-medium text-[clamp(2rem,4vw,2.85rem)] leading-[1.15] tracking-[0.005em] text-[#eed4a3]">
+            Ambiente &amp; Gastronomia
           </h2>
           <div className="w-16 h-px mx-auto mt-3.5 bg-gradient-to-r from-transparent via-[#dfb774] to-transparent opacity-65" />
         </header>
@@ -129,7 +111,7 @@ export const AmbienceGallery: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
             onClick={() => setSelectedItem(null)}
             className="fixed inset-0 z-50 bg-[#06070a]/88 backdrop-blur-md flex items-center justify-center p-5"
           >
@@ -137,16 +119,16 @@ export const AmbienceGallery: React.FC = () => {
               type="button"
               onClick={() => setSelectedItem(null)}
               aria-label="Fechar visualização"
-              className="absolute top-6 right-6 w-11 h-11 rounded-full border border-[#d4a359]/40 bg-[#14161c]/80 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3]"
+              className="press-scale absolute top-6 right-6 w-11 h-11 rounded-full border border-[#d4a359]/40 bg-[#14161c]/80 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3]"
             >
               <X size={20} />
             </button>
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.26, ease: LUXURY_EASE }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
               onClick={(e) => e.stopPropagation()}
               className="max-w-[920px] w-full flex flex-col items-center gap-3"
             >

@@ -35,7 +35,7 @@ export class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center justify-center rounded-full bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] px-6 py-3 text-sm font-semibold text-[#14110b] transition-transform hover:-translate-y-0.5"
+              className="hover-lift inline-flex items-center justify-center rounded-full bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] px-6 py-3 text-sm font-semibold text-[#14110b]"
             >
               Recarregar Página
             </button>

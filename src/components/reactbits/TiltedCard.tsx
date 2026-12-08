@@ -271,9 +271,9 @@ const TiltedCard = ({
       time += dt;
       let busy = false;
 
-      const amplitude = s.amplitude * (reduced ? 0.3 : 1);
-      const hovering = pointer.inside && pointer.mouse;
-      const touching = press.active && !pointer.mouse;
+      const amplitude = reduced ? 0 : s.amplitude;
+      const hovering = pointer.inside && pointer.mouse && !coarse;
+      const touching = press.active && !pointer.mouse && !coarse;
       const following = hovering || touching || (s.trackWindow && pointer.seen && !coarse);
       let inputX = 0;
       let inputY = 0;
@@ -516,7 +516,9 @@ const TiltedCard = ({
     figure.addEventListener('blur', onBlur);
     window.addEventListener('pointerup', onUp, { passive: true });
     window.addEventListener('pointercancel', onCancel, { passive: true });
-    window.addEventListener('pointermove', onWindowMove, { passive: true });
+    if (settingsRef.current.trackWindow) {
+      window.addEventListener('pointermove', onWindowMove, { passive: true });
+    }
     document.documentElement.addEventListener('pointerleave', onWindowLeave);
     window.addEventListener('deviceorientation', onOrientation);
 
