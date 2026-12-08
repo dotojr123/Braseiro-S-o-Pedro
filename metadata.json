@@ -1,8 +1,6 @@
 {
-  "name": "Remix Braseiro São Pedro",
-  "description": "",
+  "name": "Braseiro São Pedro",
+  "description": "Churrascaria e gastronomia na brasa no Centro Histórico de Petrópolis — Cardápio oficial, reservas no Firestore e concierge integrado com Gmail, Google Calendar, Contatos e Google Sheets.",
   "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

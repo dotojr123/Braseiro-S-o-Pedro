@@ -18,28 +18,39 @@ const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
   children,
   className = '',
   threshold = 0.12,
-  rootMargin = '-10% 0px -10% 0px',
+  rootMargin = '-8% 0px -8% 0px',
   once = true,
   delay = 0,
   direction = 'up',
-  distance = 24,
-  duration = 0.6,
+  distance = 20,
+  duration = 0.45,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const triggeredRef = useRef(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    setReducedMotion(Boolean(mq?.matches));
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq?.addEventListener('change', onChange);
+    return () => mq?.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          if (!triggeredRef.current || !once) {
-            triggeredRef.current = true;
-            setTimeout(() => setVisible(true), delay);
-          }
+          setVisible(true);
+          if (once) observer.disconnect();
         } else if (!once) {
           setVisible(false);
         }
@@ -49,36 +60,31 @@ const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [threshold, rootMargin, once, delay]);
+  }, [threshold, rootMargin, once]);
 
-  const axis = direction === 'up' || direction === 'down' ? 'y' : 'x';
-  const sign = direction === 'up' || direction === 'left' ? 1 : -1;
-  const initial = visible
-    ? { opacity: 1, [axis]: 0 }
-    : { opacity: 0, [axis]: sign * distance };
+  const offset = visible || reducedMotion ? 0 : distance;
+  let transform = 'translate3d(0, 0, 0)';
+  if (offset !== 0) {
+    if (direction === 'up') transform = `translate3d(0, ${offset}px, 0)`;
+    else if (direction === 'down') transform = `translate3d(0, -${offset}px, 0)`;
+    else if (direction === 'left') transform = `translate3d(${offset}px, 0, 0)`;
+    else if (direction === 'right') transform = `translate3d(-${offset}px, 0, 0)`;
+  }
 
   return (
     <div
       ref={ref}
       className={className}
-      style={{ opacity: visible ? 1 : 0, transform: `translate${axis === 'y' ? 'Y' : 'X'}(${initial[axis]}px)` }}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: reducedMotion ? undefined : transform,
+        transitionProperty: reducedMotion ? 'opacity' : 'transform, opacity',
+        transitionDuration: `${reducedMotion ? 0.18 : duration}s`,
+        transitionTimingFunction: reducedMotion ? 'ease' : 'var(--ease-out)',
+        transitionDelay: delay ? `${delay}ms` : undefined,
+      }}
     >
-      {visible ? (
-        <span
-          style={{
-            transition: `all ${duration}s ${delay ? `cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms` : 'cubic-bezier(0.22, 1, 0.36, 1)'}`,
-            opacity: 1,
-            [axis]: 0,
-            display: 'inline-block',
-          }}
-        >
-          {children}
-        </span>
-      ) : (
-        <span style={{ opacity: 0, [axis]: sign * distance }}>
-          {children}
-        </span>
-      )}
+      {children}
     </div>
   );
 };

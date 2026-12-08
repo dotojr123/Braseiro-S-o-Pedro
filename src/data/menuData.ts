@@ -18,12 +18,12 @@ export const RESTAURANT_INFO = {
 } as const;
 
 export const GENERATED_ASSETS = {
-  heroSteak: '/src/assets/images/hero_steak_brasa_1796708414768.webp',
-  featuredBabyBeef: '/src/assets/images/featured_baby_beef_1796708414286.webp',
-  featuredPaoAlho: '/src/assets/images/featured_pao_alho_1796708413862.webp',
-  featuredCupim: '/src/assets/images/featured_cupim_1796708415635.webp',
-  specialChefPicanha: '/src/assets/images/special_chef_picanha_1796708414721.webp',
-  galleryDiningSalao: '/src/assets/images/gallery_dining_salao_1796708415860.webp',
+  heroSteak: '/assets/images/hero_steak_brasa_1796708414768.webp',
+  featuredBabyBeef: '/assets/images/featured_baby_beef_1796708414286.webp',
+  featuredPaoAlho: '/assets/images/featured_pao_alho_1796708413862.webp',
+  featuredCupim: '/assets/images/featured_cupim_1796708415635.webp',
+  specialChefPicanha: '/assets/images/special_chef_picanha_1796708414721.webp',
+  galleryDiningSalao: '/assets/images/gallery_dining_salao_1796708415860.webp',
 } as const;
 
 export interface FeaturedCardItem {

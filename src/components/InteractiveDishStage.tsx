@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CalendarCheck,
@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { GENERATED_ASSETS } from '../data/menuData';
 import {
   buildReservationNotesFromStage,
   buildSelectionKey,
@@ -35,18 +36,19 @@ import {
   toggleIngredientSelection,
   wrapCarouselIndex,
 } from '../utils/dishStageLogic';
-import FoldText from './reactbits/FoldText';
 import { plural } from '../utils/plural';
 
 interface InteractiveDishStageProps {
   onOpenReserveWithNotes: (notes: string) => void;
 }
 
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
 const LUXURY_SPRING = {
   type: 'spring',
-  stiffness: 270,
-  damping: 28,
-  mass: 0.9,
+  stiffness: 340,
+  damping: 32,
+  mass: 0.85,
 } as const;
 
 const IngredientArtwork: React.FC<{ id: string; active: boolean }> = ({ id, active }) => {
@@ -109,6 +111,21 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
   const [listFilter, setListFilter] = useState<'all' | 'saved'>('all');
   const [addedToast, setAddedToast] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [canHover, setCanHover] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: hover) and (pointer: fine)');
+    setCanHover(Boolean(mq?.matches));
+    const onChange = (e: MediaQueryListEvent) => setCanHover(e.matches);
+    mq?.addEventListener('change', onChange);
+    return () => {
+      mq?.removeEventListener('change', onChange);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeDish: StageDish = STAGE_DISHES[activeIndex];
   const activeDonenessId: DonenessOptionId = donenessByDish[activeDish.id] ?? 'ao-ponto';
@@ -190,11 +207,14 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
       ];
     });
 
-    setAddedToast(`${activeDish.title} adicionado à seleção`);
-    window.setTimeout(() => {
-      setAddedToast((current) =>
-        current === `${activeDish.title} adicionado à seleção` ? null : current
-      );
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    const toastMessage = `${activeDish.title} adicionado à seleção`;
+    setAddedToast(toastMessage);
+    toastTimerRef.current = window.setTimeout(() => {
+      setAddedToast((current) => (current === toastMessage ? null : current));
+      toastTimerRef.current = null;
     }, 2400);
   };
 
@@ -220,7 +240,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
       {isHero && (
         <div
           aria-hidden="true"
-          className="absolute -inset-6 rounded-full blur-2xl opacity-35 pointer-events-none transition-colors duration-500"
+          className="absolute -inset-6 rounded-full blur-2xl opacity-35 pointer-events-none transition-colors duration-200"
           style={{
             background:
               stageMode === 'customize' && dish.supportsDoneness
@@ -253,10 +273,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
 
       {/* Custom ingredient rim dots on active hero plate in Customize/Detail */}
       {isHero && stageMode !== 'carousel' && activeIngredients.length > 0 && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
-        >
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
           {activeIngredients.slice(0, 4).map((ing, idx) => {
             const positions = [
               'top-2 left-1/2 -translate-x-1/2',
@@ -290,25 +307,8 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
           <p className="text-xs tracking-[0.2em] uppercase text-[#dfb774] mb-2">
             Experiência Interativa na Brasa
           </p>
-          <h2 className="font-serif font-medium text-[clamp(2rem,4vw,2.85rem)] text-[#eed4a3]">
-            <FoldText
-              text="Monte & Explore Sua Brasa"
-              splitBy="char"
-              hinge="top"
-              foldStyle="paper"
-              duration={0.65}
-              stagger={0.028}
-              foldAngle={90}
-              creaseShading={0.5}
-              trigger="scroll"
-              hoverRefold={true}
-              refoldRadius={130}
-              refoldAngle={34}
-              fontSize="clamp(2rem, 4vw, 2.85rem)"
-              fontWeight={500}
-              color="#eed4a3"
-              className="font-serif !tracking-[0.005em] !leading-[1.15]"
-            />
+          <h2 className="font-serif font-medium text-[clamp(2rem,4vw,2.85rem)] leading-[1.15] tracking-[0.005em] text-[#eed4a3]">
+            Monte &amp; Explore Sua Brasa
           </h2>
           <p className="max-w-xl mx-auto mt-2.5 text-sm font-light text-[#b7bac4]">
             Navegue pelos pratos, abra os detalhes com transição contínua, escolha ponto e acompanhamentos ou consulte a lista completa.
@@ -329,9 +329,8 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
               }}
             />
 
-            {/* Stage Top Header: Curved Emblem + Mode Tabs (Pratos | Personalizar) */}
+            {/* Stage Top Header */}
             <div className="relative z-20 px-5 sm:px-8 pt-4 pb-3 flex flex-col items-center border-b border-white/[0.06]">
-              {/* Signature Warm Gold Arch + Sub-emblem */}
               <div className="flex flex-col items-center mb-2">
                 <svg
                   viewBox="0 0 120 18"
@@ -351,7 +350,6 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                 </span>
               </div>
 
-              {/* Segmented Navigation Tabs (Exact analog to Recipes | Customize) */}
               <div className="w-full flex items-center justify-between gap-4">
                 <span className="hidden sm:inline-flex text-xs text-[#888b96] tabular-nums whitespace-nowrap">
                   {activeIndex + 1} / {STAGE_DISHES.length} cortes em cena
@@ -369,7 +367,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                     onClick={() =>
                       setStageMode((m) => (m === 'detail' ? 'detail' : 'carousel'))
                     }
-                    className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors min-h-[44px] flex items-center ${
+                    className={`press-scale relative py-2 text-sm font-medium whitespace-nowrap shrink-0 min-h-[44px] flex items-center ${
                       !isCustomizeTab && !isListTab
                         ? 'text-[#fbf1dc]'
                         : 'text-[#888b96] hover:text-[#eed4a3]'
@@ -379,7 +377,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                     {!isCustomizeTab && !isListTab && (
                       <motion.span
                         layoutId="stage-top-tab-underline"
-                        transition={LUXURY_SPRING}
+                        transition={{ duration: 0.2, ease: EASE_OUT }}
                         className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#f6deb0] to-[#d4a154]"
                       />
                     )}
@@ -394,7 +392,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                     role="tab"
                     aria-selected={isCustomizeTab}
                     onClick={() => setStageMode('customize')}
-                    className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors min-h-[44px] flex items-center gap-1.5 ${
+                    className={`press-scale relative py-2 text-sm font-medium whitespace-nowrap shrink-0 min-h-[44px] flex items-center gap-1.5 ${
                       isCustomizeTab
                         ? 'text-[#fbf1dc]'
                         : 'text-[#888b96] hover:text-[#eed4a3]'
@@ -405,7 +403,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                     {isCustomizeTab && (
                       <motion.span
                         layoutId="stage-top-tab-underline"
-                        transition={LUXURY_SPRING}
+                        transition={{ duration: 0.2, ease: EASE_OUT }}
                         className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-[#f6deb0] to-[#d4a154]"
                       />
                     )}
@@ -416,7 +414,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                   type="button"
                   onClick={() => setStageMode((m) => (m === 'list' ? 'carousel' : 'list'))}
                   aria-label="Abrir lista de pratos e seleções"
-                  className={`hidden sm:inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap shrink-0 transition-colors ${
+                  className={`press-scale hidden sm:inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap shrink-0 ${
                     isListTab
                       ? 'bg-[#d4a359] text-[#14110b] border-transparent font-semibold'
                       : 'border-[#d4a359]/30 text-[#eed4a3] hover:border-[#eed4a3]'
@@ -432,9 +430,10 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
             <AnimatePresence>
               {addedToast && (
                 <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
+                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                  transition={{ duration: 0.24, ease: EASE_OUT }}
                   className="relative z-30 mx-auto mt-3 w-fit px-4 py-1.5 rounded-full bg-[#d4a359]/20 border border-[#d4a359]/50 text-xs text-[#fbf1dc] font-medium"
                 >
                   {addedToast}
@@ -452,7 +451,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.24 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
                     className="flex flex-col items-center justify-between flex-1"
                   >
                     {/* Circular 3D-feel Rotating Plate Stage */}
@@ -466,12 +465,11 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                       }}
                       className="relative w-full h-[220px] sm:h-[255px] flex items-center justify-center cursor-grab active:cursor-grabbing touch-pan-y select-none"
                     >
-                      {/* Prev / Next Accessible Controls */}
                       <button
                         type="button"
                         onClick={() => stepCarousel(-1)}
                         aria-label="Prato anterior"
-                        className="absolute left-0 sm:left-4 z-30 w-11 h-11 rounded-full bg-[#161820]/90 border border-[#d4a359]/35 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3] transition-colors"
+                        className="press-scale absolute left-0 sm:left-4 z-30 w-11 h-11 rounded-full bg-[#161820]/90 border border-[#d4a359]/35 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3]"
                       >
                         <ChevronLeft size={20} />
                       </button>
@@ -480,23 +478,24 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         const offset = getCircularOffset(idx, activeIndex, STAGE_DISHES.length);
                         const isCurrent = offset === 0;
                         const isVisible = Math.abs(offset) <= 1;
-                        if (!isVisible) return null;
 
                         const xShift = offset * 175;
-                        const scaleVal = isCurrent ? 1 : 0.7;
+                        const scaleVal = isCurrent ? 1 : isVisible ? 0.7 : 0.55;
                         const rotateVal = offset * 14;
 
                         return (
                           <motion.div
                             key={dish.id}
+                            aria-hidden={!isVisible}
                             animate={{
                               x: xShift,
                               scale: scaleVal,
                               rotate: rotateVal,
-                              opacity: isCurrent ? 1 : 0.48,
-                              zIndex: isCurrent ? 20 : 10,
+                              opacity: isCurrent ? 1 : isVisible ? 0.48 : 0,
+                              zIndex: isCurrent ? 20 : isVisible ? 10 : 0,
                             }}
                             transition={LUXURY_SPRING}
+                            style={{ pointerEvents: isVisible ? 'auto' : 'none' }}
                             className="absolute flex items-center justify-center"
                           >
                             {isCurrent ? (
@@ -506,7 +505,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                                 transition={LUXURY_SPRING}
                                 onClick={() => setStageMode('detail')}
                                 aria-label={`Ver detalhes de ${dish.title}`}
-                                className="group relative rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
+                                className="press-scale group relative rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
                               >
                                 {renderPlateCircle(
                                   dish,
@@ -518,9 +517,10 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                             ) : (
                               <button
                                 type="button"
+                                tabIndex={isVisible ? 0 : -1}
                                 onClick={() => setActiveIndex(idx)}
                                 aria-label={`Selecionar ${dish.title}`}
-                                className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
+                                className="press-scale rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
                               >
                                 {renderPlateCircle(
                                   dish,
@@ -537,7 +537,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         type="button"
                         onClick={() => stepCarousel(1)}
                         aria-label="Próximo prato"
-                        className="absolute right-0 sm:right-4 z-30 w-11 h-11 rounded-full bg-[#161820]/90 border border-[#d4a359]/35 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3] transition-colors"
+                        className="press-scale absolute right-0 sm:right-4 z-30 w-11 h-11 rounded-full bg-[#161820]/90 border border-[#d4a359]/35 text-[#eed4a3] flex items-center justify-center hover:border-[#eed4a3]"
                       >
                         <ChevronRight size={20} />
                       </button>
@@ -548,9 +548,9 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                       <button
                         type="button"
                         onClick={() => setStageMode('detail')}
-                        className="group inline-flex flex-col items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3] rounded-lg px-2 py-1"
+                        className="press-scale group inline-flex flex-col items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3] rounded-lg px-2 py-1"
                       >
-                        <span className="font-serif text-2xl sm:text-3xl font-medium text-[#fbf1dc] tracking-wide group-hover:text-[#eed4a3] transition-colors">
+                        <span className="font-serif text-2xl sm:text-3xl font-medium text-[#fbf1dc] tracking-wide group-hover:text-[#eed4a3] transition-colors duration-200">
                           {activeDish.title}
                         </span>
                         <span className="text-xs text-[#dfb774] mt-1 tracking-wider uppercase">
@@ -559,15 +559,15 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                       </button>
                     </div>
 
-                    {/* Restaurant Info Preview Card (Analog to "El rinconcito · 9,2" card) */}
+                    {/* Restaurant Info Preview Card */}
                     <button
                       type="button"
                       onClick={() => setStageMode('list')}
-                      className="w-full max-w-xl rounded-2xl border border-[#d4a359]/20 bg-[#171921]/85 hover:border-[#d4a359]/45 px-4 py-3.5 flex items-center justify-between gap-4 text-left transition-colors"
+                      className="press-scale w-full max-w-xl rounded-2xl border border-[#d4a359]/20 bg-[#171921]/85 hover:border-[#d4a359]/45 px-4 py-3.5 flex items-center justify-between gap-4 text-left"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <img
-                          src="/src/assets/images/gallery_dining_salao_1796708415860.webp"
+                          src={GENERATED_ASSETS.galleryDiningSalao}
                           alt="Salão Principal do Braseiro São Pedro"
                           referrerPolicy="no-referrer"
                           className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10"
@@ -593,24 +593,22 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                   </motion.div>
                 )}
 
-                {/* 2. DETAIL VIEW (Hero Morph Plate Anchored Right + Specs Left) */}
+                {/* 2. DETAIL VIEW */}
                 {stageMode === 'detail' && (
                   <motion.div
                     key="mode-detail"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.25 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
                     className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 flex-1"
                   >
-                    {/* Left Specification Column */}
                     <motion.div
-                      initial={{ opacity: 0, x: -24 }}
+                      initial={{ opacity: 0, x: -16 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.24, ease: EASE_OUT }}
                       className="lg:col-span-7 order-2 lg:order-1 flex flex-col justify-center"
                     >
-                      {/* Selected Custom Ingredients Preview Thumbnail Bar (mirrors video 00:16) */}
                       {activeIngredients.length > 0 && (
                         <div className="flex flex-wrap items-center gap-3 mb-4">
                           {activeIngredients.slice(0, 3).map((ing) => (
@@ -632,7 +630,6 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         </div>
                       )}
 
-                      {/* Unboxed Feature Attributes */}
                       <ul className="space-y-2 text-xs sm:text-sm text-[#b7bac4] mb-4">
                         <li className="flex items-center gap-2.5">
                           <Flame size={15} className="text-[#dfb774] shrink-0" aria-hidden="true" />
@@ -660,7 +657,6 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         {activeDish.description}
                       </p>
 
-                      {/* Price + Stars + Add Action */}
                       <div className="flex flex-wrap items-baseline justify-between gap-4 pb-5 mb-5 border-b border-white/10">
                         <div>
                           <span className="font-serif text-4xl sm:text-5xl font-semibold text-[#fbf1dc] tabular-nums">
@@ -682,7 +678,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                           <button
                             type="button"
                             onClick={commitActiveDishToSelection}
-                            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full border border-[#d4a359]/45 bg-[#161820] text-[#fbf1dc] text-xs font-medium whitespace-nowrap hover:border-[#eed4a3] transition-colors"
+                            className="press-scale inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full border border-[#d4a359]/45 bg-[#161820] text-[#fbf1dc] text-xs font-medium whitespace-nowrap hover:border-[#eed4a3]"
                           >
                             <Plus size={15} aria-hidden="true" />
                             Adicionar à Seleção
@@ -691,7 +687,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                           <button
                             type="button"
                             onClick={() => setStageMode('customize')}
-                            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-gradient-to-br from-[#f6deb0] to-[#d4a154] text-[#14110b] text-xs font-semibold whitespace-nowrap shadow-[0_6px_20px_rgba(212,163,89,0.28)]"
+                            className="press-scale inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-gradient-to-br from-[#f6deb0] to-[#d4a154] text-[#14110b] text-xs font-semibold whitespace-nowrap shadow-[0_6px_20px_rgba(212,163,89,0.28)]"
                           >
                             <SlidersHorizontal size={14} aria-hidden="true" />
                             Personalizar
@@ -703,7 +699,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         <button
                           type="button"
                           onClick={handleReserveSelection}
-                          className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#1a1c25] border border-[#d4a359]/35 text-[#eed4a3] text-xs sm:text-sm font-medium hover:bg-[#d4a359]/15 transition-colors"
+                          className="press-scale inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#1a1c25] border border-[#d4a359]/35 text-[#eed4a3] text-xs sm:text-sm font-medium hover:bg-[#d4a359]/15"
                         >
                           <CalendarCheck size={16} aria-hidden="true" />
                           Reservar Mesa com este Prato
@@ -711,16 +707,15 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                       </div>
                     </motion.div>
 
-                    {/* Right Anchored Morphing Plate + Floating ← Button */}
                     <div className="lg:col-span-5 order-1 lg:order-2 relative flex items-center justify-center lg:justify-end">
                       <div className="relative flex items-center justify-center lg:translate-x-8">
                         <motion.button
                           type="button"
                           onClick={() => setStageMode('carousel')}
                           aria-label="Voltar ao carrossel de pratos"
-                          whileHover={{ scale: 1.06 }}
-                          whileTap={{ scale: 0.94 }}
-                          className="absolute -left-3 sm:left-0 z-30 w-11 h-11 rounded-full bg-[#1a1c24] border border-[#d4a359]/60 text-[#eed4a3] flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.65)] hover:bg-[#d4a359] hover:text-[#14110b] transition-colors"
+                          whileHover={canHover ? { scale: 1.05 } : undefined}
+                          whileTap={{ scale: 0.96 }}
+                          className="absolute -left-3 sm:left-0 z-30 w-11 h-11 rounded-full bg-[#1a1c24] border border-[#d4a359]/60 text-[#eed4a3] flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.65)] hover:bg-[#d4a359] hover:text-[#14110b] transition-colors duration-200"
                         >
                           <ArrowLeft size={18} />
                         </motion.button>
@@ -740,15 +735,15 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                   </motion.div>
                 )}
 
-                {/* 3. CUSTOMIZE MODE (Centered Plate + Doneness + Interactive Ingredient Strip + Gold ✓) */}
+                {/* 3. CUSTOMIZE MODE */}
                 {stageMode === 'customize' && (
                   <motion.div
                     key="mode-customize"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.24 }}
-                    className="flex flex-col items-center justify-between flex-1 gap-3.5"
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
+                    className="flex flex-col items-center justify-between flex-1 gap-5"
                   >
                     <div className="flex flex-col items-center">
                       <motion.div
@@ -757,7 +752,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                       >
                         {renderPlateCircle(
                           activeDish,
-                          'w-[168px] h-[168px] sm:w-[196px] sm:h-[196px]',
+                          'w-[144px] h-[144px] sm:w-[168px] sm:h-[168px]',
                           true
                         )}
                       </motion.div>
@@ -773,111 +768,181 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                       </div>
                     </div>
 
-                    {/* Ponto da Brasa Selector (when applicable) */}
-                    {activeDish.supportsDoneness && (
-                      <div className="w-full max-w-2xl">
-                        <p className="text-[11px] uppercase tracking-[0.16em] text-[#888b96] text-center mb-2">
-                          Escolha o Ponto da Brasa
-                        </p>
-                        <div className="flex flex-wrap justify-center gap-2">
-                          {DONENESS_CHOICES.map((opt) => {
-                            const selected = opt.id === activeDonenessId;
-                            return (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => handleSelectDoneness(opt.id)}
-                                className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-2 border transition-colors ${
-                                  selected
-                                    ? 'bg-[#211d17] border-[#eed4a3] text-[#fbf1dc]'
-                                    : 'bg-[#14161d] border-white/10 text-[#888b96] hover:text-[#eed4a3]'
-                                }`}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: opt.emberColor }}
-                                />
-                                {opt.label}
-                              </button>
-                            );
-                          })}
+                    <div
+                      className={`w-full max-w-4xl mx-auto grid grid-cols-1 gap-6 items-center ${
+                        activeDish.supportsDoneness ? 'lg:grid-cols-12' : ''
+                      }`}
+                    >
+                      {activeDish.supportsDoneness && (
+                        <div className="lg:col-span-6 flex flex-col items-center">
+                          <p className="text-[11px] uppercase tracking-[0.16em] text-[#888b96] text-center mb-2.5">
+                            Toque no Corte para Escolher o Ponto
+                          </p>
+
+                          <div className="w-full max-w-[320px] rounded-2xl border border-[#d4a359]/35 bg-[#18171a] p-2.5 sm:p-3 shadow-[0_18px_45px_rgba(0,0,0,0.55)]">
+                            <div className="relative w-full aspect-[4/5] overflow-hidden rounded-xl bg-[#18171a]">
+                              <img
+                                src="/assets/aistudio/Design_sem_nome_f9989680.webp"
+                                alt="Guia visual dos pontos da carne na brasa: Mal Passado, Ao ponto para mal passado, Ao ponto, Ao ponto para bem passado e Bem passado"
+                                className="absolute left-[-94.5%] top-[-7.5%] w-[278%] max-w-none h-auto select-none pointer-events-none"
+                              />
+
+                              {(
+                                [
+                                  { id: 'mal-passado', posClass: 'top-[2.8%] h-[11.8%]' },
+                                  { id: 'ponto-mal', posClass: 'top-[14.8%] h-[13.0%]' },
+                                  { id: 'ao-ponto', posClass: 'top-[28.1%] h-[12.6%]' },
+                                  { id: 'ponto-bem', posClass: 'top-[41.2%] h-[12.3%]' },
+                                  { id: 'bem-passado', posClass: 'top-[53.7%] h-[13.8%]' },
+                                ] as const
+                              ).map((band) => {
+                                const opt = DONENESS_CHOICES.find((d) => d.id === band.id);
+                                if (!opt) return null;
+                                const selected = opt.id === activeDonenessId;
+
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => handleSelectDoneness(opt.id)}
+                                    aria-pressed={selected}
+                                    aria-label={`${opt.label}: ${opt.description}`}
+                                    className={`absolute inset-x-0 ${band.posClass} rounded-xl transition-[background-color,box-shadow] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3] ${
+                                      selected
+                                        ? 'bg-[#d4a359]/14 ring-1 ring-[#eed4a3]/80 shadow-[0_4px_16px_rgba(212,163,89,0.18)]'
+                                        : 'hover:bg-white/[0.04] hover:ring-1 hover:ring-[#d4a359]/45'
+                                    }`}
+                                  >
+                                    {selected && (
+                                      <span
+                                        aria-hidden="true"
+                                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#d4a359] text-[#14110b] flex items-center justify-center shadow"
+                                      >
+                                        <Check size={12} strokeWidth={2.8} />
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Ingredient Strip + Gold ✓ Confirm Square (mirrors video 00:12–00:15) */}
-                    <div className="w-full max-w-3xl">
-                      <p className="text-[11px] uppercase tracking-[0.16em] text-[#888b96] text-center mb-2.5">
-                        Toque nos Ingredientes &amp; Guarnições para Incluir ou Remover
-                      </p>
-                      <div className="flex flex-wrap sm:flex-nowrap items-stretch justify-center gap-2.5 sm:gap-3">
-                        {CUSTOM_INGREDIENTS.map((ing) => {
-                          const isSelected = activeIngredientIds.includes(ing.id);
-                          return (
-                            <motion.button
-                              key={ing.id}
-                              type="button"
-                              whileTap={{ scale: 0.94 }}
-                              onClick={() => handleToggleIngredient(ing.id)}
-                              aria-pressed={isSelected}
-                              title={ing.description}
-                              className={`relative w-[calc(33%-6px)] sm:w-[102px] min-h-[84px] rounded-2xl p-2.5 border flex flex-col items-center justify-center gap-1.5 transition-[background-color,border-color,color,opacity,transform] ${
-                                isSelected
-                                  ? 'bg-[#1b1d26] border-[#d4a359]/65 shadow-[0_8px_22px_rgba(212,163,89,0.16)]'
-                                  : 'bg-[#101218]/80 border-white/10 opacity-60 hover:opacity-90'
-                              }`}
-                            >
-                              {/* Corner '-' or '+' badge matching video */}
-                              <span
-                                aria-hidden="true"
-                                className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shadow ${
-                                  isSelected
-                                    ? 'bg-[#dc2626] text-white'
-                                    : 'bg-[#2a2d3a] text-[#eed4a3] border border-[#d4a359]/40'
-                                }`}
-                              >
-                                {isSelected ? <Minus size={11} /> : <Plus size={11} />}
-                              </span>
+                      <div
+                        className={`flex flex-col gap-4 ${
+                          activeDish.supportsDoneness ? 'lg:col-span-6' : 'max-w-xl mx-auto w-full'
+                        }`}
+                      >
+                        {activeDish.supportsDoneness && (
+                          <div className="rounded-2xl border border-[#d4a359]/30 bg-[#171922]/90 px-4 py-3 flex items-start gap-3">
+                            <span
+                              aria-hidden="true"
+                              className="mt-1 w-3 h-3 rounded-full shrink-0 ring-2 ring-white/15"
+                              style={{ backgroundColor: activeDoneness.emberColor }}
+                            />
+                            <div className="min-w-0">
+                              <p className="text-[11px] uppercase tracking-[0.14em] text-[#dfb774]">
+                                Ponto Selecionado
+                              </p>
+                              <p className="text-sm font-medium text-[#fbf1dc]">
+                                {activeDoneness.label}
+                              </p>
+                              <p className="text-xs text-[#b7bac4] mt-0.5">
+                                {activeDoneness.description}
+                              </p>
+                            </div>
+                          </div>
+                        )}
 
-                              <IngredientArtwork id={ing.id} active={isSelected} />
-                              <span className="text-[11px] font-medium text-[#fbf1dc] leading-tight text-center">
-                                {ing.shortName}
-                              </span>
-                              <span className="text-[10px] text-[#dfb774] tabular-nums">
-                                {ing.priceDelta === 0 ? 'Incluso' : `+R$ ${ing.priceDelta}`}
-                              </span>
-                            </motion.button>
-                          );
-                        })}
+                        <div>
+                          <p className="text-[11px] uppercase tracking-[0.16em] text-[#888b96] mb-2.5 text-center lg:text-left">
+                            Ingredientes &amp; Guarnições
+                          </p>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            {CUSTOM_INGREDIENTS.map((ing) => {
+                              const isSelected = activeIngredientIds.includes(ing.id);
+                              return (
+                                <motion.button
+                                  key={ing.id}
+                                  type="button"
+                                  whileTap={{ scale: 0.96 }}
+                                  onClick={() => handleToggleIngredient(ing.id)}
+                                  aria-pressed={isSelected}
+                                  title={ing.description}
+                                  className={`relative min-h-[82px] rounded-2xl p-2.5 border flex flex-col items-center justify-center gap-1.5 transition-[background-color,border-color,color,opacity,transform] duration-200 ${
+                                    isSelected
+                                      ? 'bg-[#1b1d26] border-[#d4a359]/65 shadow-[0_8px_22px_rgba(212,163,89,0.16)]'
+                                      : 'bg-[#101218]/80 border-white/10 opacity-60 hover:opacity-90'
+                                  }`}
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shadow ${
+                                      isSelected
+                                        ? 'bg-[#dc2626] text-white'
+                                        : 'bg-[#2a2d3a] text-[#eed4a3] border border-[#d4a359]/40'
+                                    }`}
+                                  >
+                                    {isSelected ? <Minus size={11} /> : <Plus size={11} />}
+                                  </span>
 
-                        {/* Prominent Gold Confirm Button (✓) morphing straight to Detail view */}
-                        <motion.button
-                          type="button"
-                          whileHover={{ scale: 1.03 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => setStageMode('detail')}
-                          aria-label="Confirmar personalização e visualizar prato"
-                          className="w-full sm:w-[96px] min-h-[54px] sm:min-h-[84px] rounded-2xl bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] flex sm:flex-col items-center justify-center gap-1.5 font-semibold shadow-[0_12px_30px_rgba(212,163,89,0.38)] shrink-0"
-                        >
-                          <Check size={24} strokeWidth={2.6} aria-hidden="true" />
-                          <span className="text-xs font-bold uppercase tracking-wider sm:hidden">
+                                  <IngredientArtwork id={ing.id} active={isSelected} />
+                                  <span className="text-[11px] font-medium text-[#fbf1dc] leading-tight text-center">
+                                    {ing.shortName}
+                                  </span>
+                                  <span className="text-[10px] text-[#dfb774] tabular-nums">
+                                    {ing.priceDelta === 0 ? 'Incluso' : `+R$ ${ing.priceDelta}`}
+                                  </span>
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setStageMode('detail')}
+                            className="press-scale inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full border border-white/15 bg-[#14161e] text-xs font-medium text-[#b7bac4] hover:text-[#fbf1dc] hover:border-[#d4a359]/45"
+                          >
+                            <ArrowLeft size={14} aria-hidden="true" />
+                            Voltar
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={commitActiveDishToSelection}
+                            className="press-scale inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full border border-[#d4a359]/45 bg-[#161820] text-[#fbf1dc] text-xs font-medium hover:border-[#eed4a3]"
+                          >
+                            <Plus size={14} aria-hidden="true" />
+                            Adicionar à Seleção
+                          </button>
+
+                          <motion.button
+                            type="button"
+                            whileHover={canHover ? { scale: 1.03 } : undefined}
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => setStageMode('detail')}
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-5 py-2 rounded-full bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] text-xs font-bold uppercase tracking-wider shadow-[0_10px_26px_rgba(212,163,89,0.35)]"
+                          >
+                            <Check size={16} strokeWidth={2.6} aria-hidden="true" />
                             Confirmar
-                          </span>
-                        </motion.button>
+                          </motion.button>
+                        </div>
                       </div>
                     </div>
                   </motion.div>
                 )}
 
-                {/* 4. LIST VIEW (Scrollable Highlights + Saved Table Selection) */}
+                {/* 4. LIST VIEW */}
                 {stageMode === 'list' && (
                   <motion.div
                     key="mode-list"
-                    initial={{ opacity: 0, y: 18 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -14 }}
-                    transition={{ duration: 0.25 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
                     className="flex flex-col flex-1"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -885,7 +950,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         <button
                           type="button"
                           onClick={() => setListFilter('all')}
-                          className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                          className={`press-scale min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
                             listFilter === 'all'
                               ? 'bg-[#d4a359] text-[#14110b] font-semibold'
                               : 'text-[#b7bac4] hover:text-[#fbf1dc]'
@@ -896,7 +961,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         <button
                           type="button"
                           onClick={() => setListFilter('saved')}
-                          className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                          className={`press-scale min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
                             listFilter === 'saved'
                               ? 'bg-[#d4a359] text-[#14110b] font-semibold'
                               : 'text-[#b7bac4] hover:text-[#fbf1dc]'
@@ -910,7 +975,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         <button
                           type="button"
                           onClick={handleReserveSelection}
-                          className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full bg-gradient-to-br from-[#f6deb0] to-[#d4a154] text-[#14110b] text-xs font-semibold whitespace-nowrap shadow-[0_6px_18px_rgba(212,163,89,0.28)]"
+                          className="press-scale inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full bg-gradient-to-br from-[#f6deb0] to-[#d4a154] text-[#14110b] text-xs font-semibold whitespace-nowrap shadow-[0_6px_18px_rgba(212,163,89,0.28)]"
                         >
                           <CalendarCheck size={14} aria-hidden="true" />
                           Reservar com Seleção ({formatBRL(totalSavedValue)})
@@ -923,7 +988,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         {STAGE_DISHES.map((dish, idx) => (
                           <div
                             key={dish.id}
-                            className="rounded-2xl border border-white/10 bg-[#15171f]/90 hover:border-[#d4a359]/45 p-3.5 flex items-center justify-between gap-4 transition-colors"
+                            className="rounded-2xl border border-white/10 bg-[#15171f]/90 hover:border-[#d4a359]/45 p-3.5 flex items-center justify-between gap-4 transition-colors duration-200"
                           >
                             <button
                               type="button"
@@ -963,7 +1028,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                                   setStageMode('detail');
                                 }}
                                 aria-label={`Explorar ${dish.title}`}
-                                className="min-h-[40px] px-3 rounded-full border border-[#d4a359]/35 text-xs text-[#fbf1dc] hover:bg-[#d4a359]/15 whitespace-nowrap"
+                                className="press-scale min-h-[40px] px-3 rounded-full border border-[#d4a359]/35 text-xs text-[#fbf1dc] hover:bg-[#d4a359]/15 whitespace-nowrap"
                               >
                                 Abrir
                               </button>
@@ -1020,7 +1085,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                                 type="button"
                                 onClick={() => handleRemoveSelection(sel.key)}
                                 aria-label={`Remover ${sel.title} da seleção`}
-                                className="w-10 h-10 rounded-full border border-white/10 text-[#888b96] hover:text-rose-400 hover:border-rose-400/40 flex items-center justify-center transition-colors"
+                                className="press-scale w-10 h-10 rounded-full border border-white/10 text-[#888b96] hover:text-rose-400 hover:border-rose-400/40 flex items-center justify-center"
                               >
                                 <Trash2 size={15} />
                               </button>
@@ -1034,49 +1099,51 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* Stage Bottom 3-Button Action Dock (× · + · Lista) */}
-            <div className="relative z-20 px-6 py-4 border-t border-white/[0.07] bg-[#0b0c10]/90 flex items-center justify-between max-w-md mx-auto sm:max-w-none">
-              <button
-                type="button"
-                onClick={() => setStageMode('carousel')}
-                aria-label="Voltar ao carrossel de pratos"
-                className="w-12 h-12 rounded-2xl border border-white/10 bg-[#14161e] text-[#b7bac4] hover:text-[#fbf1dc] hover:border-[#d4a359]/45 flex items-center justify-center transition-colors"
-              >
-                <X size={20} />
-              </button>
+            {/* Stage Bottom 3-Button Action Dock */}
+            {stageMode !== 'customize' && (
+              <div className="relative z-20 px-6 py-4 border-t border-white/[0.07] bg-[#0b0c10]/90 flex items-center justify-between max-w-md mx-auto sm:max-w-none">
+                <button
+                  type="button"
+                  onClick={() => setStageMode('carousel')}
+                  aria-label="Voltar ao carrossel de pratos"
+                  className="press-scale w-12 h-12 rounded-2xl border border-white/10 bg-[#14161e] text-[#b7bac4] hover:text-[#fbf1dc] hover:border-[#d4a359]/45 flex items-center justify-center"
+                >
+                  <X size={20} />
+                </button>
 
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.94 }}
-                onClick={commitActiveDishToSelection}
-                aria-label={`Adicionar ${activeDish.title} à seleção`}
-                className="min-w-[54px] h-12 px-4 rounded-2xl bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] flex items-center justify-center gap-2 font-semibold shadow-[0_10px_26px_rgba(212,163,89,0.35)]"
-              >
-                <Plus size={20} strokeWidth={2.4} />
-                <span className="text-xs font-bold uppercase tracking-wider hidden sm:inline">
-                  Adicionar
-                </span>
-              </motion.button>
-
-              <button
-                type="button"
-                onClick={() => setStageMode((m) => (m === 'list' ? 'carousel' : 'list'))}
-                aria-label="Alternar lista de pratos e seleções"
-                className={`relative w-12 h-12 rounded-2xl border flex items-center justify-center transition-colors ${
-                  stageMode === 'list'
-                    ? 'border-[#eed4a3] bg-[#d4a359]/20 text-[#eed4a3]'
-                    : 'border-white/10 bg-[#14161e] text-[#b7bac4] hover:text-[#eed4a3]'
-                }`}
-              >
-                <ListChecks size={20} />
-                {totalSavedItems > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#eed4a3] text-[#14110b] text-[10px] font-bold tabular-nums flex items-center justify-center">
-                    {totalSavedItems}
+                <motion.button
+                  type="button"
+                  whileHover={canHover ? { scale: 1.04 } : undefined}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={commitActiveDishToSelection}
+                  aria-label={`Adicionar ${activeDish.title} à seleção`}
+                  className="min-w-[54px] h-12 px-4 rounded-2xl bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] flex items-center justify-center gap-2 font-semibold shadow-[0_10px_26px_rgba(212,163,89,0.35)]"
+                >
+                  <Plus size={20} strokeWidth={2.4} />
+                  <span className="text-xs font-bold uppercase tracking-wider hidden sm:inline">
+                    Adicionar
                   </span>
-                )}
-              </button>
-            </div>
+                </motion.button>
+
+                <button
+                  type="button"
+                  onClick={() => setStageMode((m) => (m === 'list' ? 'carousel' : 'list'))}
+                  aria-label="Alternar lista de pratos e seleções"
+                  className={`press-scale relative w-12 h-12 rounded-2xl border flex items-center justify-center ${
+                    stageMode === 'list'
+                      ? 'border-[#eed4a3] bg-[#d4a359]/20 text-[#eed4a3]'
+                      : 'border-white/10 bg-[#14161e] text-[#b7bac4] hover:text-[#eed4a3]'
+                  }`}
+                >
+                  <ListChecks size={20} />
+                  {totalSavedItems > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#eed4a3] text-[#14110b] text-[10px] font-bold tabular-nums flex items-center justify-center">
+                      {totalSavedItems}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         </LayoutGroup>
       </div>

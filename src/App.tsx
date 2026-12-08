@@ -132,13 +132,15 @@ function BraseiroApp() {
 
         <main className="pb-20 md:pb-0">
           <Hero onOpenReserve={() => openReserve()} />
-          <PopularDishes />
           <InteractiveDishStage
             onOpenReserveWithNotes={(notes) => openReserve({ notes })}
           />
+          <PopularDishes />
           <FeaturedSection onOpenReserve={() => openReserve()} />
           <OfficialMenu />
-          <ChefSpecials />
+          <ChefSpecials
+            onOpenReserveWithDish={(notes) => openReserve({ notes })}
+          />
           <DiningAmbianceGallery />
           <CustomerTestimonials />
           <AmbienceGallery />

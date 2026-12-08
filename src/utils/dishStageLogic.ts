@@ -11,6 +11,7 @@ export interface DonenessChoice {
   id: DonenessOptionId;
   label: string;
   shortLabel: string;
+  description: string;
   emberColor: string;
 }
 
@@ -54,11 +55,41 @@ export interface SavedStageSelection {
 }
 
 export const DONENESS_CHOICES: DonenessChoice[] = [
-  { id: 'mal-passado', label: 'Mal Passado', shortLabel: 'Mal', emberColor: '#b91c1c' },
-  { id: 'ponto-mal', label: 'Ao ponto p/ mal', shortLabel: 'Ponto Mal', emberColor: '#dc2626' },
-  { id: 'ao-ponto', label: 'Ao ponto', shortLabel: 'Ao Ponto', emberColor: '#c2410c' },
-  { id: 'ponto-bem', label: 'Ao ponto p/ bem', shortLabel: 'Ponto Bem', emberColor: '#9a3412' },
-  { id: 'bem-passado', label: 'Bem passado', shortLabel: 'Bem', emberColor: '#78350f' },
+  {
+    id: 'mal-passado',
+    label: 'Mal Passado',
+    shortLabel: 'Mal',
+    description: 'Carne bem vermelha e centro frio.',
+    emberColor: '#b91c1c',
+  },
+  {
+    id: 'ponto-mal',
+    label: 'Ao ponto para mal passado',
+    shortLabel: 'Ponto Mal',
+    description: 'Centro da carne vermelho e morno.',
+    emberColor: '#dc2626',
+  },
+  {
+    id: 'ao-ponto',
+    label: 'Ao ponto',
+    shortLabel: 'Ao Ponto',
+    description: 'Centro rosado com um toque vermelho e morno.',
+    emberColor: '#c2410c',
+  },
+  {
+    id: 'ponto-bem',
+    label: 'Ao ponto para bem passado',
+    shortLabel: 'Ponto Bem',
+    description: 'Centro marrom/rosado de morno para quente.',
+    emberColor: '#9a3412',
+  },
+  {
+    id: 'bem-passado',
+    label: 'Bem passado',
+    shortLabel: 'Bem',
+    description: 'Centro quente e marrom.',
+    emberColor: '#78350f',
+  },
 ];
 
 export const CUSTOM_INGREDIENTS: CustomIngredient[] = [
@@ -123,7 +154,7 @@ export const STAGE_DISHES: StageDish[] = [
     reviewCount: 142,
     description:
       'Corte nobre selado em alta temperatura na grelha de carvão, fatiado na tábua ou pedra vulcânica com suculência preservada.',
-    image: '/src/assets/images/special_chef_picanha_1796708414721.webp',
+    image: '/assets/images/special_chef_picanha_1796708414721.webp',
     alt: 'Picanha fatiada na pedra vulcânica com arroz carreteiro e acompanhamentos',
     supportsDoneness: true,
     defaultIngredientIds: ['alecrim-flor-sal', 'arroz-sao-pedro'],
@@ -141,7 +172,7 @@ export const STAGE_DISHES: StageDish[] = [
     reviewCount: 98,
     description:
       'Tiras macias de Baby Beef grelhadas na brasa (300g), banhadas em creme de gorgonzola suave com batata portuguesa crocante.',
-    image: '/src/assets/images/featured_baby_beef_1796708414286.webp',
+    image: '/assets/images/featured_baby_beef_1796708414286.webp',
     alt: 'Baby Beef fatiado com creme de gorgonzola e batata portuguesa',
     supportsDoneness: true,
     defaultIngredientIds: ['gorgonzola-suave', 'batata-portuguesa'],
@@ -159,7 +190,7 @@ export const STAGE_DISHES: StageDish[] = [
     reviewCount: 116,
     description:
       'Cupim casqueirado lentamente sobre brasa viva, finalizado na manteiga de garrafa e servido com batatas douradas.',
-    image: '/src/assets/images/featured_cupim_1796708415635.webp',
+    image: '/assets/images/featured_cupim_1796708415635.webp',
     alt: 'Cupim do Braseiro finalizado na manteiga com batatas crocantes',
     supportsDoneness: false,
     defaultIngredientIds: ['alecrim-flor-sal', 'batata-portuguesa'],
@@ -177,7 +208,7 @@ export const STAGE_DISHES: StageDish[] = [
     reviewCount: 84,
     description:
       'Contrafilé argentino espesso com marmorização equilibrada, crosta caramelizada no fogo alto e ramo de alecrim fresco.',
-    image: '/src/assets/images/hero_steak_brasa_1796708414768.webp',
+    image: '/assets/images/hero_steak_brasa_1796708414768.webp',
     alt: 'Corte nobre de Chorizo na tábua de madeira com alecrim e flor de sal',
     supportsDoneness: true,
     defaultIngredientIds: ['alecrim-flor-sal', 'chimichurri-casa'],
@@ -195,7 +226,7 @@ export const STAGE_DISHES: StageDish[] = [
     reviewCount: 164,
     description:
       'Pão artesanal recheado com creme de alho assado e gratinado diretamente sobre a brasa com queijo parmesão curado.',
-    image: '/src/assets/images/featured_pao_alho_1796708413862.webp',
+    image: '/assets/images/featured_pao_alho_1796708413862.webp',
     alt: 'Pão de alho artesanal gratinado com parmesão na brasa',
     supportsDoneness: false,
     defaultIngredientIds: ['alecrim-flor-sal'],

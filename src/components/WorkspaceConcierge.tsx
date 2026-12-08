@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Calendar,
@@ -44,7 +45,6 @@ import {
   sendGmailConfirmation,
 } from '../services/workspaceService';
 import { formatDateBR, isSafeHttpUrl } from '../utils/validation';
-import FoldText from './reactbits/FoldText';
 import { plural } from '../utils/plural';
 
 interface WorkspaceConciergeProps {
@@ -196,6 +196,17 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
       setSheetPreview(null);
     }
   }, [authReady, user, refreshReservationsAndLogs, onReservationsChange]);
+
+  useEffect(() => {
+    if (!pendingConfirm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !confirmBusy) {
+        setPendingConfirm(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingConfirm, confirmBusy]);
 
   const loadCalendar = async () => {
     if (!accessToken) return;
@@ -480,25 +491,8 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
           <p className="text-xs tracking-[0.2em] uppercase text-[#dfb774] mb-2">
             Concierge Digital &amp; Google Workspace
           </p>
-          <h2 className="font-serif font-medium text-[clamp(2rem,4vw,2.85rem)] text-[#eed4a3]">
-            <FoldText
-              text="Central de Reservas & Workspace"
-              splitBy="char"
-              hinge="top"
-              foldStyle="paper"
-              duration={0.65}
-              stagger={0.025}
-              foldAngle={90}
-              creaseShading={0.5}
-              trigger="scroll"
-              hoverRefold={true}
-              refoldRadius={130}
-              refoldAngle={34}
-              fontSize="clamp(2rem, 4vw, 2.85rem)"
-              fontWeight={500}
-              color="#eed4a3"
-              className="font-serif !tracking-[0.005em] !leading-[1.15]"
-            />
+          <h2 className="font-serif font-medium text-[clamp(2rem,4vw,2.85rem)] leading-[1.15] tracking-[0.005em] text-[#eed4a3]">
+            Central de Reservas &amp; Workspace
           </h2>
           <p className="max-w-2xl mx-auto mt-2.5 text-sm font-light text-[#b7bac4]">
             Entre com sua conta Google para salvar reservas no banco de dados e sincronizar com Google Calendar, Gmail, Google Contacts e Google Sheets.
@@ -638,22 +632,33 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
                     { id: 'contacts', label: 'Google Contacts' },
                     { id: 'sheets', label: 'Google Sheets' },
                   ] as { id: ConciergeTab; label: string }[]
-                ).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === t.id}
-                    onClick={() => setActiveTab(t.id)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                      activeTab === t.id
-                        ? 'bg-[#eed4a3] text-[#14110b] font-semibold'
-                        : 'bg-[#0c0d11]/80 text-[#b7bac4] border border-[#d4a359]/20 hover:text-[#fbf1dc]'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+                ).map((t) => {
+                  const isActive = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(t.id)}
+                      className={`press-scale relative px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap ${
+                        isActive
+                          ? 'text-[#14110b] font-semibold'
+                          : 'bg-[#0c0d11]/80 text-[#b7bac4] border border-[#d4a359]/20 hover:text-[#fbf1dc]'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="concierge-tab-pill"
+                          aria-hidden="true"
+                          transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                          className="absolute inset-0 rounded-full bg-[#eed4a3]"
+                        />
+                      )}
+                      <span className="relative z-10">{t.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* TAB: RESERVAS (FIRESTORE) */}
@@ -1133,53 +1138,69 @@ export const WorkspaceConcierge: React.FC<WorkspaceConciergeProps> = ({
       </div>
 
       {/* Explicit Confirmation Modal for Mutating / Destructive Operations */}
-      {pendingConfirm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="workspace-confirm-title"
-          className="fixed inset-0 z-50 bg-[#06070a]/85 backdrop-blur-md flex items-center justify-center p-4"
-        >
-          <div className="w-full max-w-md rounded-[18px] border border-[#d4a359]/45 bg-gradient-to-b from-[#1a1c24] to-[#111217] p-6 shadow-[0_28px_70px_rgba(0,0,0,0.85)]">
-            <h3
-              id="workspace-confirm-title"
-              className="font-serif text-2xl text-[#fbf1dc] mb-2"
+      <AnimatePresence>
+        {pendingConfirm && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="workspace-confirm-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            onClick={() => {
+              if (!confirmBusy) setPendingConfirm(null);
+            }}
+            className="fixed inset-0 z-50 bg-[#06070a]/85 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-[18px] border border-[#d4a359]/45 bg-gradient-to-b from-[#1a1c24] to-[#111217] p-6 shadow-[0_28px_70px_rgba(0,0,0,0.85)]"
             >
-              {pendingConfirm.title}
-            </h3>
-            <p className="text-sm text-[#b7bac4] mb-4">{pendingConfirm.description}</p>
-
-            <ul className="space-y-1.5 p-3.5 rounded-xl bg-[#0a0b0e]/80 border border-white/10 text-xs text-[#eed4a3] mb-5">
-              {pendingConfirm.details.map((d, i) => (
-                <li key={i}>{d}</li>
-              ))}
-            </ul>
-
-            <div className="flex items-center justify-end gap-3">
-              <button
-                type="button"
-                disabled={confirmBusy}
-                onClick={() => setPendingConfirm(null)}
-                className="px-4 py-2 rounded-full border border-[#d4a359]/30 text-xs text-[#b7bac4] hover:text-[#fbf1dc]"
+              <h3
+                id="workspace-confirm-title"
+                className="font-serif text-2xl text-[#fbf1dc] mb-2"
               >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={confirmBusy}
-                onClick={() => void executeConfirmedAction()}
-                className={`px-5 py-2 rounded-full text-xs font-semibold ${
-                  pendingConfirm.destructive
-                    ? 'bg-red-500 text-white hover:bg-red-600'
-                    : 'bg-gradient-to-br from-[#f6deb0] to-[#d4a154] text-[#14110b]'
-                }`}
-              >
-                {confirmBusy ? 'Executando...' : pendingConfirm.confirmLabel}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                {pendingConfirm.title}
+              </h3>
+              <p className="text-sm text-[#b7bac4] mb-4">{pendingConfirm.description}</p>
+
+              <ul className="space-y-1.5 p-3.5 rounded-xl bg-[#0a0b0e]/80 border border-white/10 text-xs text-[#eed4a3] mb-5">
+                {pendingConfirm.details.map((d, i) => (
+                  <li key={i}>{d}</li>
+                ))}
+              </ul>
+
+              <div className="flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => setPendingConfirm(null)}
+                  className="press-scale px-4 py-2 rounded-full border border-[#d4a359]/30 text-xs text-[#b7bac4] hover:text-[#fbf1dc] disabled:opacity-60"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={confirmBusy}
+                  onClick={() => void executeConfirmedAction()}
+                  className={`press-scale px-5 py-2 rounded-full text-xs font-semibold disabled:opacity-60 ${
+                    pendingConfirm.destructive
+                      ? 'bg-red-500 text-white hover:bg-red-600'
+                      : 'bg-gradient-to-br from-[#f6deb0] to-[#d4a154] text-[#14110b]'
+                  }`}
+                >
+                  {confirmBusy ? 'Executando...' : pendingConfirm.confirmLabel}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };
