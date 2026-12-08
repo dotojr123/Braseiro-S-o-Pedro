@@ -7,6 +7,8 @@ import ShinyText from './reactbits/ShinyText';
 import SplitText from './reactbits/SplitText';
 import { OpenNowBadge } from './OpenNowBadge';
 import StarBorder from './reactbits/StarBorder';
+import EmberBackground from './reactbits/EmberBackground';
+import RevealOnScroll from './reactbits/RevealOnScroll';
 
 interface HeroProps {
   onOpenReserve: () => void;
@@ -36,6 +38,9 @@ export const Hero: React.FC<HeroProps> = ({ onOpenReserve }) => {
           'radial-gradient(ellipse 80% 55% at 50% 34%, rgba(212, 163, 89, 0.13) 0%, rgba(15, 16, 20, 0) 70%)',
       }}
     >
+      {/* Floating ember glow behind the hero media */}
+      <EmberBackground />
+
       {/* Golden Ambient Contour Waves */}
       <svg
         className="absolute inset-0 w-full h-full pointer-events-none opacity-25 z-0"
@@ -124,22 +129,24 @@ export const Hero: React.FC<HeroProps> = ({ onOpenReserve }) => {
         </motion.div>
 
         <div className="relative z-20 w-full max-w-[740px] mx-auto mb-4 flex justify-center drop-shadow-[0_10px_28px_rgba(0,0,0,0.85)]">
-          <SplitText
-            tag="h1"
-            text="Fogo, Brasa e Alta Gastronomia."
-            splitType="words, chars"
-            effect="rise"
-            mask={false}
-            delay={32}
-            duration={0.95}
-            ease="power3.out"
-            trigger="load"
-            hoverEffect="lift"
-            color="#eed4a3"
-            accentColor="#fff6e5"
-            textAlign="center"
-            className="font-serif font-medium text-[clamp(2.45rem,5.5vw,4.35rem)] leading-[1.15] tracking-[0.01em] max-w-[min(16ch,100%)]"
-          />
+          <RevealOnScroll direction="up" distance={30} duration={0.8} delay={100}>
+            <SplitText
+              tag="h1"
+              text="Fogo, Brasa e Alta Gastronomia."
+              splitType="words, chars"
+              effect="rise"
+              mask={false}
+              delay={32}
+              duration={0.95}
+              ease="power3.out"
+              trigger="load"
+              hoverEffect="lift"
+              color="#eed4a3"
+              accentColor="#fff6e5"
+              textAlign="center"
+              className="font-serif font-medium text-[clamp(2.45rem,5.5vw,4.35rem)] leading-[1.15] tracking-[0.01em] max-w-[min(16ch,100%)]"
+            />
+          </RevealOnScroll>
         </div>
 
         <motion.p

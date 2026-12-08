@@ -14,7 +14,6 @@ import { Hero } from './components/Hero';
 import { InteractiveDishStage } from './components/InteractiveDishStage';
 import { MobileActionBar } from './components/MobileActionBar';
 import { Navbar } from './components/Navbar';
-import { Analytics } from '@vercel/analytics/react';
 import { OfficialMenu } from './components/OfficialMenu';
 import { ReservationModal } from './components/ReservationModal';
 import { googleSignIn, initAuth, logout } from './services/firebase';
@@ -157,7 +156,6 @@ export default function App() {
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <BraseiroApp />
-        <Analytics />
       </MotionConfig>
     </ErrorBoundary>
   );

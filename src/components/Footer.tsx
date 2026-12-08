@@ -4,6 +4,7 @@ import FoldText from './reactbits/FoldText';
 import Magnet from './reactbits/Magnet';
 import StarBorder from './reactbits/StarBorder';
 import TiltedCard from './reactbits/TiltedCard';
+import GradientMarquee from './reactbits/GradientMarquee';
 
 interface FooterProps {
   onOpenReserve: () => void;
@@ -12,6 +13,22 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ onOpenReserve }) => {
   return (
     <>
+      {/* Announcements Marquee */}
+      <section className="border-y border-[#d4a359]/10 bg-[#0f1014]/60 py-3">
+        <GradientMarquee
+          items={[
+            { id: 'a1', label: 'Picanha da Brasa · R$ 119', href: '#cardapio-completo' },
+            { id: 'a2', label: 'Baby Beef com Gorgonzola · R$ 99', href: '#cardapio-completo' },
+            { id: 'a3', label: 'Cupim do Braseiro · R$ 89', href: '#cardapio-completo' },
+            { id: 'a4', label: 'Arroz São Pedro (Nata) · R$ 29', href: '#cardapio-completo' },
+            { id: 'a5', label: 'Dupla de Pão de Alho · R$ 22', href: '#cardapio-completo' },
+            { id: 'a6', label: 'Área Kids aberta todos os dias', href: '#cardapio-completo' },
+          ]}
+          speed={50}
+          className="pt-1 pb-1"
+        />
+      </section>
+
       {/* Depoimentos */}
       <section id="depoimentos" className="py-16 sm:py-24">
         <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
