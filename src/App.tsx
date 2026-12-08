@@ -14,6 +14,9 @@ import { Hero } from './components/Hero';
 import { InteractiveDishStage } from './components/InteractiveDishStage';
 import { MobileActionBar } from './components/MobileActionBar';
 import { PopularDishes } from './components/PopularDishes';
+import { ChefSpecials } from './components/ChefSpecials';
+import { DiningAmbianceGallery } from './components/DiningAmbianceGallery';
+import { CustomerTestimonials } from './components/CustomerTestimonials';
 import { Navbar } from './components/Navbar';
 import { OfficialMenu } from './components/OfficialMenu';
 import { ReservationModal } from './components/ReservationModal';
@@ -135,6 +138,9 @@ function BraseiroApp() {
           />
           <FeaturedSection onOpenReserve={() => openReserve()} />
           <OfficialMenu />
+          <ChefSpecials />
+          <DiningAmbianceGallery />
+          <CustomerTestimonials />
           <AmbienceGallery />
           <Footer onOpenReserve={() => openReserve()} />
         </main>
