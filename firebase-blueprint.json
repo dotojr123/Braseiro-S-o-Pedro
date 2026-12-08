@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile for Braseiro São Pedro guests and staff.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Table reservation at Braseiro São Pedro linked to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "guestEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "guestPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "partySize": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "seating": {
+          "type": "string",
+          "maxLength": 40,
+          "enum": ["Salão Principal", "Próximo à Área Kids", "Almoço Executivo", "Mesa do Chef"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["pendente", "confirmada", "cancelada"]
+        },
+        "calendarEventId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "gmailMessageId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "sheetSynced": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "guestName",
+        "guestEmail",
+        "guestPhone",
+        "date",
+        "time",
+        "partySize",
+        "seating",
+        "notes",
+        "status",
+        "calendarEventId",
+        "gmailMessageId",
+        "sheetSynced",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceLog": {
+      "title": "WorkspaceLog",
+      "description": "Audit log of user-confirmed Google Workspace sync actions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceApp": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["gmail", "calendar", "contacts", "sheets"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "workspaceApp", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated by owner UID."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Customer table reservations scoped to ownerId or verified restaurant admin."
+    },
+    "/workspaceLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkspaceLog" },
+      "description": "User-scoped Google Workspace activity log entries."
+    }
+  }
+}
