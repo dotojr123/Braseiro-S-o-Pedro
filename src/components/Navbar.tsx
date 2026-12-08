@@ -74,9 +74,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
         >
           <a
             href="#top"
-            className="font-serif text-lg sm:text-xl font-semibold tracking-[0.12em] uppercase text-[#fbf1dc] whitespace-nowrap shrink-0"
+            aria-label="Braseiro São Pedro — Voltar ao início"
+            className="relative block w-[144px] sm:w-[168px] h-[35px] sm:h-[41px] overflow-hidden shrink-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
           >
-            Braseiro São Pedro
+            <img
+              src="/assets/aistudio/Design_sem_nome__10__86ec6d51.png"
+              alt="Braseiro São Pedro — Est. 2025"
+              className="absolute left-[-17.5%] top-[-35%] w-[135%] max-w-none h-auto select-none pointer-events-none brightness-0 invert sepia-[0.24] opacity-95"
+            />
           </a>
 
           <ul className="hidden md:flex items-center gap-6 lg:gap-7">
