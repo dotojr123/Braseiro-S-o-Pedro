@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { motion, MotionConfig, useScroll, useSpring } from 'motion/react';
 import { AmbienceGallery } from './components/AmbienceGallery';
@@ -12,14 +12,18 @@ import { FeaturedSection } from './components/FeaturedSection';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { InteractiveDishStage } from './components/InteractiveDishStage';
+import { MobileActionBar } from './components/MobileActionBar';
 import { Navbar } from './components/Navbar';
+import { Analytics } from '@vercel/analytics/react';
 import { OfficialMenu } from './components/OfficialMenu';
-import ClickSpark from './components/reactbits/ClickSpark';
 import { ReservationModal } from './components/ReservationModal';
-import { WorkspaceConcierge } from './components/WorkspaceConcierge';
 import { googleSignIn, initAuth, logout } from './services/firebase';
 import { upsertUserProfile } from './services/firestoreService';
 import { Reservation, ReservationDraft } from './types';
+
+const WorkspaceConcierge = lazy(() =>
+  import('./components/WorkspaceConcierge').then((m) => ({ default: m.WorkspaceConcierge }))
+);
 
 function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();
@@ -81,27 +85,17 @@ function BraseiroApp() {
     setReservations((prev) => [created, ...prev]);
   }, []);
 
-  return (
-    <ClickSpark
-      sparkColor={['#f6deb0', '#dfb774', '#d4a359']}
-      sparkSize={9}
-      sparkRadius={22}
-      sparkCount={8}
-      duration={440}
-      glow={0.65}
-    >
-      <div className="min-h-screen bg-[#0f1014] text-[#f5efe6]">
-        <ScrollProgressBar />
-        <Navbar onOpenReserve={() => openReserve()} />
+  const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin';
 
-        <main>
-          <Hero onOpenReserve={() => openReserve()} />
-          <InteractiveDishStage
-            onOpenReserveWithNotes={(notes) => openReserve({ notes })}
-          />
-          <FeaturedSection onOpenReserve={() => openReserve()} />
-          <OfficialMenu />
-          <AmbienceGallery />
+  if (isAdminRoute) {
+    return (
+      <>
+        <div className="min-h-screen bg-[#0f1014] text-[#f5efe6]">
+          <main className="max-w-[1160px] mx-auto px-5 sm:px-8 py-10">
+            <a href="/" className="inline-block mb-6 text-sm text-[#dfb774] hover:text-[#eed4a3]">
+              ← Voltar ao site
+            </a>
+<Suspense fallback={<div className="min-h-[320px]" aria-hidden="true" />}>
           <WorkspaceConcierge
             authReady={authReady}
             user={user}
@@ -112,8 +106,38 @@ function BraseiroApp() {
             onLogout={handleLogout}
             onOpenReserveWithPrefill={openReserve}
           />
+          </Suspense>
+          </main>
+          <ReservationModal
+            isOpen={reserveModalOpen}
+            onClose={() => setReserveModalOpen(false)}
+            user={user}
+            prefill={reservePrefill}
+            onReservationCreated={handleReservationCreated}
+            onSignInRequest={handleGoogleSignIn}
+          />
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="min-h-screen bg-[#0f1014] text-[#f5efe6]">
+        <ScrollProgressBar />
+        <Navbar onOpenReserve={() => openReserve()} />
+
+        <main className="pb-20 md:pb-0">
+          <Hero onOpenReserve={() => openReserve()} />
+          <InteractiveDishStage
+            onOpenReserveWithNotes={(notes) => openReserve({ notes })}
+          />
+          <FeaturedSection onOpenReserve={() => openReserve()} />
+          <OfficialMenu />
+          <AmbienceGallery />
           <Footer onOpenReserve={() => openReserve()} />
         </main>
+        <MobileActionBar onOpenReserve={() => openReserve()} />
 
         <ReservationModal
           isOpen={reserveModalOpen}
@@ -124,7 +148,7 @@ function BraseiroApp() {
           onSignInRequest={handleGoogleSignIn}
         />
       </div>
-    </ClickSpark>
+    </>
   );
 }
 
@@ -133,6 +157,7 @@ export default function App() {
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <BraseiroApp />
+        <Analytics />
       </MotionConfig>
     </ErrorBoundary>
   );

@@ -5,6 +5,7 @@ import { GENERATED_ASSETS } from '../data/menuData';
 import Magnet from './reactbits/Magnet';
 import ShinyText from './reactbits/ShinyText';
 import SplitText from './reactbits/SplitText';
+import { OpenNowBadge } from './OpenNowBadge';
 import StarBorder from './reactbits/StarBorder';
 
 interface HeroProps {
@@ -71,6 +72,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenReserve }) => {
       </svg>
 
       <div className="relative z-10 w-full max-w-[960px] mx-auto px-5 sm:px-8 flex flex-col items-center text-center">
+        <OpenNowBadge />
         <p className="text-xs tracking-[0.2em] uppercase mb-4">
           <ShinyText
             text="Est. 2025 · Centro Histórico, Petrópolis — RJ · Todos os dias 11h às 01h"
@@ -100,7 +102,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenReserve }) => {
               loop
               muted
               playsInline
-              preload="auto"
+              preload="metadata"
               aria-label="Vídeo cinematográfico de corte nobre grelhado na brasa com alecrim no Braseiro São Pedro"
               onError={() => setVideoFailed(true)}
               className="relative z-10 w-full h-full object-cover rounded-[28px] brightness-95 contrast-105"

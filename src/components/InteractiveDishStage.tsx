@@ -36,6 +36,7 @@ import {
   wrapCarouselIndex,
 } from '../utils/dishStageLogic';
 import FoldText from './reactbits/FoldText';
+import { plural } from '../utils/plural';
 
 interface InteractiveDishStageProps {
   onOpenReserveWithNotes: (notes: string) => void;
@@ -443,7 +444,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
 
             {/* MAIN ANIMATED STAGE BODY */}
             <div className="relative z-10 min-h-[410px] sm:min-h-[430px] px-5 sm:px-10 py-5 sm:py-6 flex flex-col justify-between">
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="popLayout">
                 {/* 1. CAROUSEL VIEW */}
                 {stageMode === 'carousel' && (
                   <motion.div
@@ -460,8 +461,8 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                       dragConstraints={{ left: 0, right: 0 }}
                       dragElastic={0.18}
                       onDragEnd={(_, info) => {
-                        if (info.offset.x < -45) stepCarousel(1);
-                        else if (info.offset.x > 45) stepCarousel(-1);
+                        if (info.offset.x < -45 || info.velocity.x < -500) stepCarousel(1);
+                        else if (info.offset.x > 45 || info.velocity.x > 500) stepCarousel(-1);
                       }}
                       className="relative w-full h-[220px] sm:h-[255px] flex items-center justify-center cursor-grab active:cursor-grabbing touch-pan-y select-none"
                     >
@@ -566,7 +567,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <img
-                          src="/src/assets/images/gallery_dining_salao_1796708415860.jpg"
+                          src="/src/assets/images/gallery_dining_salao_1796708415860.webp"
                           alt="Salão Principal do Braseiro São Pedro"
                           referrerPolicy="no-referrer"
                           className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10"
@@ -767,7 +768,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                         </h3>
                         <p className="text-xs text-[#dfb774] mt-0.5 tabular-nums">
                           Valor ajustado: <strong className="text-[#fbf1dc]">{formatBRL(livePrice)}</strong> ·{' '}
-                          {activeIngredients.length} acompanhamento(s) ativo(s)
+                          {plural(activeIngredients.length, 'acompanhamento ativo', 'acompanhamentos ativos')}
                         </p>
                       </div>
                     </div>
@@ -821,7 +822,7 @@ export const InteractiveDishStage: React.FC<InteractiveDishStageProps> = ({
                               onClick={() => handleToggleIngredient(ing.id)}
                               aria-pressed={isSelected}
                               title={ing.description}
-                              className={`relative w-[calc(33%-6px)] sm:w-[102px] min-h-[84px] rounded-2xl p-2.5 border flex flex-col items-center justify-center gap-1.5 transition-all ${
+                              className={`relative w-[calc(33%-6px)] sm:w-[102px] min-h-[84px] rounded-2xl p-2.5 border flex flex-col items-center justify-center gap-1.5 transition-[background-color,border-color,color,opacity,transform] ${
                                 isSelected
                                   ? 'bg-[#1b1d26] border-[#d4a359]/65 shadow-[0_8px_22px_rgba(212,163,89,0.16)]'
                                   : 'bg-[#101218]/80 border-white/10 opacity-60 hover:opacity-90'

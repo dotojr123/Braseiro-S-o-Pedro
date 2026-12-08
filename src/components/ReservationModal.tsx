@@ -10,6 +10,7 @@ import {
 } from '../data/menuData';
 import { Reservation, ReservationDraft, SeatingOption } from '../types';
 import { createReservation } from '../services/firestoreService';
+import { trackEvent } from '../utils/analytics';
 import { buildWhatsAppReservationUrl, validateReservationDraft } from '../utils/validation';
 
 interface ReservationModalProps {
@@ -46,6 +47,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
+  const [website, setWebsite] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -106,23 +108,36 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
     );
     setWhatsAppUrl(waUrl);
 
-    if (!user) {
-      setSuccessMessage(
-        'Solicitação validada! Entre com Google para salvar sua reserva no painel ou envie agora pelo WhatsApp.'
-      );
+    if (website.trim()) {
+      setSuccessMessage('Pedido de reserva enviado!');
       return;
+    }
+    try {
+      const last = Number(window.localStorage.getItem('braseiro_last_reserva') || 0);
+      if (Date.now() - last < 60_000) {
+        setSubmitError('Aguarde um minuto para enviar outro pedido, ou fale pelo WhatsApp.');
+        return;
+      }
+    } catch {
+      /* sem localStorage, segue */
     }
 
     setSubmitting(true);
     try {
-      const saved = await createReservation(user.uid, validation.sanitized);
-      onReservationCreated(saved);
+      const saved = await createReservation(user ? user.uid : 'guest', validation.sanitized);
+      if (user) onReservationCreated(saved);
+      try {
+        window.localStorage.setItem('braseiro_last_reserva', String(Date.now()));
+      } catch {
+        /* ignora */
+      }
+      trackEvent('reserva_enviada', { pessoas: saved.partySize });
       setSuccessMessage(
-        `Reserva registrada para ${saved.guestName} (${saved.partySize} às ${saved.time}).`
+        `Pedido de reserva enviado para ${saved.guestName} (${saved.partySize} às ${saved.time}). Para confirmar mais rápido, mande também pelo WhatsApp.`
       );
-    } catch (err) {
+    } catch {
       setSubmitError(
-        err instanceof Error ? err.message : 'Erro ao registrar reserva no Firestore.'
+        'Não conseguimos registrar agora. Sem problema: envie pelo WhatsApp e confirmamos com você.'
       );
     } finally {
       setSubmitting(false);
@@ -359,19 +374,20 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                     Enviar no WhatsApp <ExternalLink size={12} />
                   </a>
                 )}
-                {!user && (
-                  <button
-                    type="button"
-                    onClick={() => void onSignInRequest()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#eed4a3] text-[#14110b] text-xs font-semibold"
-                  >
-                    Entrar com Google e Salvar
-                  </button>
-                )}
               </div>
             </div>
           )}
 
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            className="hidden"
+          />
           <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
             <button
               type="submit"
@@ -382,7 +398,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 ? 'Salvando Reserva...'
                 : user
                   ? 'Confirmar e Salvar Reserva'
-                  : 'Validar & Enviar via WhatsApp'}
+                  : 'Solicitar Reserva'}
             </button>
           </div>
         </form>

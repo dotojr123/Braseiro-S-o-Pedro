@@ -81,6 +81,20 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Reserva feita por visitante sem login (ownerId fixo 'guest', sempre pendente)
+    function isGuestReservation(id) {
+      return isValidId(id)
+        && request.auth == null
+        && isValidReservation(incoming())
+        && incoming().ownerId == 'guest'
+        && incoming().status == 'pendente'
+        && incoming().calendarEventId == ''
+        && incoming().gmailMessageId == ''
+        && incoming().sheetSynced == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+    }
+
     function isValidWorkspaceLog(data) {
       return data.keys().hasAll(['ownerId', 'workspaceApp', 'summary', 'createdAt'])
         && data.keys().hasOnly(['ownerId', 'workspaceApp', 'summary', 'createdAt'])
@@ -129,13 +143,13 @@ service cloud.firestore {
       allow list: if isEmailVerified() && (
         existing().ownerId == request.auth.uid || isAdmin()
       );
-      allow create: if isValidId(reservationId)
+      allow create: if isGuestReservation(reservationId) || (isValidId(reservationId)
         && isEmailVerified()
         && isValidReservation(incoming())
         && incoming().ownerId == request.auth.uid
         && (incoming().status == 'pendente' || isAdmin())
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time);
       allow update: if isValidId(reservationId)
         && isEmailVerified()
         && isValidReservation(incoming())

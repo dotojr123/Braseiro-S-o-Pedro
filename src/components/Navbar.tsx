@@ -10,7 +10,6 @@ const NAV_ITEMS = [
   { href: '#degustacao', label: 'Degustação' },
   { href: '#cardapio-completo', label: 'Cardápio' },
   { href: '#galeria', label: 'Ambiente' },
-  { href: '#concierge', label: 'Concierge' },
   { href: '#contato', label: 'Localização' },
 ];
 

@@ -26,6 +26,13 @@ import {
 import { MenuTabId } from '../types';
 import FoldText from './reactbits/FoldText';
 
+const ALL_DISHES: MenuDish[] = [
+  ...ENTRADAS_COL_1, ...ENTRADAS_COL_2, ...ARROZ_ITEMS, ...BATATAS_ITEMS, ...FAROFAS_ITEMS,
+  ...MOLHOS_ITEMS, ...EXECUTIVO_ITEMS, ...KIDS_ITEMS, ...SOBREMESAS_COL_1, ...SOBREMESAS_COL_2,
+  ...CERVEJAS_ITEMS, ...NAO_ALCOOLICOS_ITEMS, ...DRINKS_ITEMS, ...VINHOS_ARGENTINA,
+  ...VINHOS_CHILE, ...VINHOS_PORTUGAL, ...VINHOS_EUROPA_BRASIL,
+];
+
 const LUXURY_EASE = [0.22, 1, 0.36, 1] as const;
 
 const DishListGroup: React.FC<{
@@ -68,6 +75,14 @@ const DishListGroup: React.FC<{
 
 export const OfficialMenu: React.FC = () => {
   const [activeTab, setActiveTab] = useState<MenuTabId>('entradas');
+  const [search, setSearch] = useState('');
+  const term = search.trim().toLowerCase();
+  const searching = term.length >= 2;
+  const results = searching
+    ? ALL_DISHES.filter((d) =>
+        `${d.name} ${d.description ?? ''}`.toLowerCase().includes(term)
+      )
+    : [];
 
   return (
     <section id="cardapio-completo" className="py-16 sm:py-24">
@@ -101,6 +116,18 @@ export const OfficialMenu: React.FC = () => {
           </p>
           <div className="w-16 h-px mx-auto mt-3.5 bg-gradient-to-r from-transparent via-[#dfb774] to-transparent opacity-65" />
         </header>
+
+        <div className="max-w-md mx-auto mb-6">
+          <label htmlFor="busca-cardapio" className="sr-only">Buscar no cardápio</label>
+          <input
+            id="busca-cardapio"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar no cardápio (ex.: picanha, vinho, kids)"
+            className="w-full min-h-[44px] rounded-full bg-[#16171d]/85 border border-[#d4a359]/35 px-5 text-sm text-[#f5efe6] placeholder:text-[#888b96] focus:outline-none focus:border-[#eed4a3]"
+          />
+        </div>
 
         {/* Interactive Category Tabs */}
         <div
@@ -142,7 +169,14 @@ export const OfficialMenu: React.FC = () => {
           role="tabpanel"
           className="rounded-[18px] border border-[#d4a359]/25 bg-gradient-to-b from-[#1c1e26]/90 to-[#0f1015]/95 p-6 sm:p-10 shadow-[0_18px_44px_rgba(0,0,0,0.45)] overflow-hidden"
         >
-          <AnimatePresence mode="wait">
+          {searching ? (
+            results.length ? (
+              <DishListGroup title={`Resultados para "${search.trim()}"`} items={results} />
+            ) : (
+              <p className="text-center text-sm text-[#b7bac4]">Nada encontrado. Tente outra palavra ou fale com a gente no WhatsApp.</p>
+            )
+          ) : (
+          <AnimatePresence mode="popLayout">
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, x: 16 }}
@@ -339,6 +373,7 @@ export const OfficialMenu: React.FC = () => {
           )}
             </motion.div>
           </AnimatePresence>
+          )}
         </div>
       </div>
     </section>

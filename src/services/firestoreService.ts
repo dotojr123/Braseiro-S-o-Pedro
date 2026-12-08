@@ -60,6 +60,18 @@ export async function upsertUserProfile(user: User): Promise<void> {
   }
 }
 
+export async function listReservationsForPanel(uid: string): Promise<Reservation[]> {
+  // Admin enxerga todas (inclusive as de visitantes); os demais só as próprias.
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'reservations'), orderBy('createdAt', 'desc'), limit(100))
+    );
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Reservation, 'id'>) }));
+  } catch {
+    return listUserReservations(uid);
+  }
+}
+
 export async function listUserReservations(uid: string): Promise<Reservation[]> {
   const path = 'reservations';
   try {
