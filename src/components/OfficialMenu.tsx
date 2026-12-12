@@ -86,8 +86,20 @@ const DishListGroup: React.FC<{
     </div>
   </div>
 );
+const MENU_BG_IMAGE = '/assets/aistudio/4_5bd50a79.png';
 
-export const OfficialMenu: React.FC = () => {
+const TwoColumnBoard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14">
+    <div
+      aria-hidden="true"
+      className="hidden lg:block absolute top-1 bottom-1 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-transparent via-[#d4a359]/45 to-transparent pointer-events-none"
+    />
+    {children}
+  </div>
+);
+export const OfficialMenu: React.FC<{ onOpenMenuPage?: () => void }> = ({
+  onOpenMenuPage,
+}) => {
   const [activeTab, setActiveTab] = useState<MenuTabId>('entradas');
   const [direction, setDirection] = useState(1);
   const [search, setSearch] = useState('');
@@ -109,8 +121,51 @@ export const OfficialMenu: React.FC = () => {
   };
 
   return (
-    <section id="cardapio-completo" className="py-16 sm:py-24">
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
+    <section
+      id="cardapio-completo"
+      className="relative overflow-hidden py-16 sm:py-24 bg-[#0b0c10] border-y border-[#d4a359]/10"
+    >
+      {/* Adapted Slate & Herbs Background Layer */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Mobile portrait native fit */}
+        <img
+          src={MENU_BG_IMAGE}
+          alt=""
+          className="md:hidden absolute inset-0 h-full w-full object-cover object-center opacity-85"
+        />
+
+        {/* Desktop widescreen pebbled slate base */}
+        <img
+          src={MENU_BG_IMAGE}
+          alt=""
+          className="hidden md:block absolute inset-0 h-full w-full object-cover object-center opacity-55 blur-[1.5px] scale-105"
+        />
+
+        {/* Desktop top-left herb bowl anchor framing the menu board */}
+        <div className="hidden md:block absolute top-10 lg:top-14 left-0 w-[380px] lg:w-[460px] aspect-[9/16] mask-fade-tl opacity-95">
+          <img
+            src={MENU_BG_IMAGE}
+            alt=""
+            className="h-full w-full object-cover object-left-top"
+          />
+        </div>
+
+        {/* Desktop bottom-right fresh leaves anchor */}
+        <div className="hidden md:block absolute bottom-6 right-0 w-[400px] lg:w-[490px] aspect-[9/16] mask-fade-br opacity-95">
+          <img
+            src={MENU_BG_IMAGE}
+            alt=""
+            className="h-full w-full object-cover object-right-bottom"
+          />
+        </div>
+
+        {/* Center readability vignette & seamless top/bottom section blends */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_50%_52%,rgba(10,11,14,0.28)_0%,rgba(10,11,14,0.52)_100%)]" />
+        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#0f1014] to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0c0d11] to-transparent" />
+      </div>
+
+      <div className="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8">
         <header className="text-center mb-10">
           <p className="text-xs tracking-[0.2em] uppercase text-[#dfb774] mb-2">
             Cardápio Oficial
@@ -122,6 +177,20 @@ export const OfficialMenu: React.FC = () => {
             Navegue pelas seções do nosso cardápio completo com valores atualizados.
           </p>
           <div className="w-16 h-px mx-auto mt-3.5 bg-gradient-to-r from-transparent via-[#dfb774] to-transparent opacity-65" />
+          <div className="mt-4">
+            <a
+              href="/cardapio"
+              onClick={(e) => {
+                if (onOpenMenuPage) {
+                  e.preventDefault();
+                  onOpenMenuPage();
+                }
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.06em] uppercase text-[#eed4a3] hover:text-[#fbf1dc] underline underline-offset-4 decoration-[#d4a359]/45 transition-colors"
+            >
+              Abrir página exclusiva do cardápio →
+            </a>
+          </div>
         </header>
 
         <div className="max-w-md mx-auto mb-6">
@@ -171,34 +240,35 @@ export const OfficialMenu: React.FC = () => {
           })}
         </div>
 
-        {/* Tab Panel Container */}
-        <div
-          role="tabpanel"
-          className="rounded-[18px] border border-[#d4a359]/25 bg-gradient-to-b from-[#1c1e26]/90 to-[#0f1015]/95 p-6 sm:p-10 shadow-[0_18px_44px_rgba(0,0,0,0.45)] overflow-hidden"
-        >
-          {searching ? (
-            results.length ? (
-              <DishListGroup title={`Resultados para "${search.trim()}"`} items={results} />
+        {/* Double-Matte Slate Menu Board */}
+        <div className="rounded-[20px] border border-white/[0.08] bg-[#14161c]/85 p-2 sm:p-3 shadow-[0_28px_72px_rgba(0,0,0,0.85)] backdrop-blur-[2px]">
+          <div
+            role="tabpanel"
+            className="rounded-[14px] border border-[#d4a359]/25 bg-gradient-to-b from-[#13151b]/95 via-[#0f1116]/98 to-[#0b0c10]/98 p-6 sm:p-10 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] overflow-hidden"
+          >
+            {searching ? (
+              results.length ? (
+                <DishListGroup title={`Resultados para "${search.trim()}"`} items={results} />
+              ) : (
+                <p className="text-center text-sm text-[#b7bac4]">Nada encontrado. Tente outra palavra ou fale com a gente no WhatsApp.</p>
+              )
             ) : (
-              <p className="text-center text-sm text-[#b7bac4]">Nada encontrado. Tente outra palavra ou fale com a gente no WhatsApp.</p>
-            )
-          ) : (
-            <AnimatePresence mode="popLayout" custom={direction}>
-              <motion.div
-                key={activeTab}
-                custom={direction}
-                variants={panelVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.18, ease: EASE_OUT }}
-              >
-                {activeTab === 'entradas' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-11">
-                    <DishListGroup title="Entradas & Porções" items={ENTRADAS_COL_1} />
-                    <DishListGroup title="Da Brasa & Petiscos" items={ENTRADAS_COL_2} />
-                  </div>
-                )}
+              <AnimatePresence mode="popLayout" custom={direction}>
+                <motion.div
+                  key={activeTab}
+                  custom={direction}
+                  variants={panelVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                >
+                  {activeTab === 'entradas' && (
+                    <TwoColumnBoard>
+                      <DishListGroup title="Entradas & Porções" items={ENTRADAS_COL_1} />
+                      <DishListGroup title="Da Brasa & Petiscos" items={ENTRADAS_COL_2} />
+                    </TwoColumnBoard>
+                  )}
 
                 {activeTab === 'cortes' && (
                   <div>
@@ -277,7 +347,7 @@ export const OfficialMenu: React.FC = () => {
                 )}
 
                 {activeTab === 'acompanhamentos' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-11">
+                  <TwoColumnBoard>
                     <div>
                       <DishListGroup title="Arroz" items={ARROZ_ITEMS} />
                       <DishListGroup
@@ -295,11 +365,11 @@ export const OfficialMenu: React.FC = () => {
                         className="mt-8"
                       />
                     </div>
-                  </div>
+                  </TwoColumnBoard>
                 )}
 
                 {activeTab === 'executivo' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-11">
+                  <TwoColumnBoard>
                     <div>
                       <DishListGroup
                         title="Almoço Executivo"
@@ -324,7 +394,7 @@ export const OfficialMenu: React.FC = () => {
                         <strong className="text-[#eed4a3]">Espaço Kids:</strong> O Braseiro São Pedro conta com área kids e pula-pula para a diversão das crianças durante a refeição em família.
                       </div>
                     </div>
-                  </div>
+                  </TwoColumnBoard>
                 )}
 
                 {activeTab === 'sobremesas' && (
@@ -337,15 +407,15 @@ export const OfficialMenu: React.FC = () => {
                         Adoce a sua experiência no Braseiro
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-11">
+                    <TwoColumnBoard>
                       <DishListGroup title="Clássicos" items={SOBREMESAS_COL_1} />
                       <DishListGroup title="Na Brasa & Quentes" items={SOBREMESAS_COL_2} />
-                    </div>
+                    </TwoColumnBoard>
                   </div>
                 )}
 
                 {activeTab === 'bebidas' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-11">
+                  <TwoColumnBoard>
                     <div>
                       <DishListGroup title="Cervejas & Chopp" items={CERVEJAS_ITEMS} />
                       <DishListGroup
@@ -355,11 +425,11 @@ export const OfficialMenu: React.FC = () => {
                       />
                     </div>
                     <DishListGroup title="Drinks Clássicos & Autorais" items={DRINKS_ITEMS} />
-                  </div>
+                  </TwoColumnBoard>
                 )}
 
                 {activeTab === 'vinhos' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-11">
+                  <TwoColumnBoard>
                     <div>
                       <DishListGroup title="Argentina" note="750ml" items={VINHOS_ARGENTINA} />
                       <DishListGroup
@@ -378,11 +448,12 @@ export const OfficialMenu: React.FC = () => {
                         className="mt-8"
                       />
                     </div>
-                  </div>
+                  </TwoColumnBoard>
                 )}
               </motion.div>
             </AnimatePresence>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </section>

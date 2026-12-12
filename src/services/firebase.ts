@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -6,7 +6,12 @@ import {
   signInWithPopup,
   User,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const WORKSPACE_SCOPES = [
@@ -19,14 +24,21 @@ export const WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/userinfo.profile',
 ] as const;
 
-const config = firebaseConfig as typeof firebaseConfig & {
-  firestoreDatabaseId?: string;
-};
-const firestoreDatabaseId =
-  config.firestoreDatabaseId || 'ai-studio-7ddfe1ff-b366-443d-a511-50154d131d06';
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firestoreDatabaseId);
+function createFirestoreClient() {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalForceLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreClient();
 export const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
@@ -97,7 +109,9 @@ async function testConnection() {
   }
 }
 
-void testConnection();
+if (typeof window !== 'undefined') {
+  void testConnection();
+}
 
 // In-memory OAuth access token cache (never stored in localStorage/sessionStorage)
 let isSigningIn = false;

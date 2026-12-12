@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, MessageCircle, Phone } from 'lucide-react';
+import { CalendarDays, MessageCircle } from 'lucide-react';
 import { RESTAURANT_INFO } from '../data/menuData';
 import { trackEvent } from '../utils/analytics';
 
@@ -18,22 +18,15 @@ export const MobileActionBar: React.FC<Props> = ({ onOpenReserve }) => (
       className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[#d4a359]/25 bg-[#0f1014]/95 backdrop-blur px-3 pt-2.5"
       style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="grid grid-cols-[1fr_1fr_1.5fr] gap-2">
+      <div className="grid grid-cols-[1fr_1.35fr] gap-2.5">
         <a
           href={WA_URL}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackEvent('whatsapp_click', { origem: 'barra_mobile' })}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full border border-[#d4a359]/45 text-[#eed4a3] text-sm font-medium active:scale-[0.97] transition-transform"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full border border-[#d4a359]/45 text-[#eed4a3] text-sm font-medium whitespace-nowrap active:scale-[0.97] transition-transform"
         >
-          <MessageCircle size={16} /> WhatsApp
-        </a>
-        <a
-          href={RESTAURANT_INFO.phoneHref}
-          onClick={() => trackEvent('ligar_click', { origem: 'barra_mobile' })}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full border border-[#d4a359]/45 text-[#eed4a3] text-sm font-medium active:scale-[0.97] transition-transform"
-        >
-          <Phone size={16} /> Ligar
+          <MessageCircle size={16} aria-hidden="true" /> WhatsApp
         </a>
         <button
           type="button"
@@ -41,9 +34,9 @@ export const MobileActionBar: React.FC<Props> = ({ onOpenReserve }) => (
             trackEvent('reservar_abrir', { origem: 'barra_mobile' });
             onOpenReserve();
           }}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-full bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] text-sm font-semibold active:scale-[0.97] transition-transform"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full bg-gradient-to-br from-[#f6deb0] via-[#d4a154] to-[#b88135] text-[#14110b] text-sm font-semibold whitespace-nowrap active:scale-[0.97] transition-transform"
         >
-          <CalendarDays size={16} /> Reservar
+          <CalendarDays size={16} aria-hidden="true" /> Reservar
         </button>
       </div>
     </nav>

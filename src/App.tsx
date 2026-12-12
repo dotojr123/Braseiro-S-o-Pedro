@@ -18,11 +18,16 @@ import { ChefSpecials } from './components/ChefSpecials';
 import { DiningAmbianceGallery } from './components/DiningAmbianceGallery';
 import { CustomerTestimonials } from './components/CustomerTestimonials';
 import { Navbar } from './components/Navbar';
-import { OfficialMenu } from './components/OfficialMenu';
+import { CardapioPage } from './components/CardapioPage';
 import { ReservationModal } from './components/ReservationModal';
 import { googleSignIn, initAuth, logout } from './services/firebase';
 import { upsertUserProfile } from './services/firestoreService';
 import { Reservation, ReservationDraft } from './types';
+import {
+  buildCardapioPath,
+  CardapioFilterId,
+  parseCardapioFilterFromSearch,
+} from './utils/menuFilter';
 
 const WorkspaceConcierge = lazy(() =>
   import('./components/WorkspaceConcierge').then((m) => ({ default: m.WorkspaceConcierge }))
@@ -88,7 +93,125 @@ function BraseiroApp() {
     setReservations((prev) => [created, ...prev]);
   }, []);
 
-  const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin';
+  const [pathname, setPathname] = useState(
+    () => window.location.pathname.replace(/\/+$/, '') || '/'
+  );
+  const [locationSearch, setLocationSearch] = useState(() => window.location.search);
+  const [pendingHash, setPendingHash] = useState<string | null>(
+    () => window.location.hash.replace(/^#/, '') || null
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(window.location.pathname.replace(/\/+$/, '') || '/');
+      setLocationSearch(window.location.search);
+      const nextHash = window.location.hash.replace(/^#/, '') || null;
+      if (nextHash) setPendingHash(nextHash);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingHash || pathname !== '/') return;
+    const scrollToTarget = () => {
+      const target = document.getElementById(pendingHash);
+      if (!target) return;
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 96);
+      window.scrollTo({ top, behavior: 'auto' });
+    };
+
+    const frame = window.requestAnimationFrame(() => {
+      scrollToTarget();
+    });
+    const settleTimer = window.setTimeout(() => {
+      scrollToTarget();
+      setPendingHash(null);
+    }, 180);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+    };
+  }, [pendingHash, pathname]);
+
+  const navigateTo = useCallback(
+    (nextUrl: string, hashId?: string) => {
+      const [rawPath, rawQuery = ''] = nextUrl.split('?');
+      const normalized = rawPath.replace(/\/+$/, '') || '/';
+      const nextSearch = rawQuery ? `?${rawQuery}` : '';
+      const targetUrl = `${normalized}${nextSearch}${hashId ? `#${hashId}` : ''}`;
+
+      if (normalized !== pathname || nextSearch !== locationSearch || hashId) {
+        window.history.pushState({}, '', targetUrl);
+      }
+
+      if (normalized !== pathname) {
+        setPathname(normalized);
+        setLocationSearch(nextSearch);
+        if (hashId) {
+          setPendingHash(hashId);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        return;
+      }
+
+      if (nextSearch !== locationSearch) {
+        setLocationSearch(nextSearch);
+      }
+
+      if (hashId) {
+        const target = document.getElementById(hashId);
+        if (target) {
+          const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 96);
+          window.scrollTo({ top, behavior: 'smooth' });
+        }
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [locationSearch, pathname]
+  );
+
+  const openCardapio = useCallback(
+    (categoria?: CardapioFilterId) => {
+      navigateTo(buildCardapioPath(categoria));
+    },
+    [navigateTo]
+  );
+
+  const isAdminRoute = pathname === '/admin';
+  const isCardapioRoute = pathname === '/cardapio';
+  const cardapioFilter = parseCardapioFilterFromSearch(locationSearch);
+
+  if (isCardapioRoute) {
+    return (
+      <>
+        <div className="min-h-screen bg-[#0a0b0e] text-[#f5efe6]">
+          <Navbar
+            currentPath={pathname}
+            onNavigate={navigateTo}
+            onOpenReserve={() => openReserve()}
+          />
+          <CardapioPage
+            initialFilter={cardapioFilter}
+            onNavigateHome={() => navigateTo('/')}
+            onOpenReserve={(notes) => openReserve(notes ? { notes } : undefined)}
+          />
+          <MobileActionBar onOpenReserve={() => openReserve()} />
+          <ReservationModal
+            isOpen={reserveModalOpen}
+            onClose={() => setReserveModalOpen(false)}
+            user={user}
+            prefill={reservePrefill}
+            onReservationCreated={handleReservationCreated}
+            onSignInRequest={handleGoogleSignIn}
+          />
+        </div>
+      </>
+    );
+  }
 
   if (isAdminRoute) {
     return (
@@ -128,23 +251,33 @@ function BraseiroApp() {
     <>
       <div className="min-h-screen bg-[#0f1014] text-[#f5efe6]">
         <ScrollProgressBar />
-        <Navbar onOpenReserve={() => openReserve()} />
+        <Navbar
+          currentPath={pathname}
+          onNavigate={navigateTo}
+          onOpenReserve={() => openReserve()}
+        />
 
         <main className="pb-20 md:pb-0">
           <Hero onOpenReserve={() => openReserve()} />
           <InteractiveDishStage
             onOpenReserveWithNotes={(notes) => openReserve({ notes })}
+            onOpenCardapio={() => openCardapio()}
           />
-          <PopularDishes />
-          <FeaturedSection onOpenReserve={() => openReserve()} />
-          <OfficialMenu />
+          <PopularDishes onOpenCardapio={() => openCardapio()} />
+          <FeaturedSection
+            onOpenReserve={() => openReserve()}
+            onOpenCardapio={openCardapio}
+          />
           <ChefSpecials
             onOpenReserveWithDish={(notes) => openReserve({ notes })}
           />
           <DiningAmbianceGallery />
-          <CustomerTestimonials />
+          <CustomerTestimonials onOpenReserve={() => openReserve()} />
           <AmbienceGallery />
-          <Footer onOpenReserve={() => openReserve()} />
+          <Footer
+            onOpenReserve={() => openReserve()}
+            onOpenCardapio={() => openCardapio()}
+          />
         </main>
         <MobileActionBar onOpenReserve={() => openReserve()} />
 

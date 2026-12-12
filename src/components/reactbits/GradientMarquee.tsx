@@ -10,12 +10,14 @@ interface GradientMarqueeProps {
   items: MarqueeItem[];
   speed?: number;
   className?: string;
+  onItemClick?: (item: MarqueeItem) => void;
 }
 
 const GradientMarquee: React.FC<GradientMarqueeProps> = ({
   items,
   speed = 40,
   className = '',
+  onItemClick,
 }) => {
   const renderTrack = (suffix: string, ariaHidden?: boolean) => (
     <div className="flex shrink-0 items-center gap-6 pr-6" aria-hidden={ariaHidden}>
@@ -25,6 +27,12 @@ const GradientMarquee: React.FC<GradientMarqueeProps> = ({
           <a
             key={`${item.id}${suffix}`}
             href={item.href}
+            onClick={(e) => {
+              if (!isExternal && onItemClick) {
+                e.preventDefault();
+                onItemClick(item);
+              }
+            }}
             className="press-scale inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4a359]/30 bg-[#14161e]/80 text-[#dfb774] text-xs font-medium hover:bg-[#d4a359]/20 hover:text-[#fbf1dc]"
             target={isExternal ? '_blank' : undefined}
             rel={isExternal ? 'noopener noreferrer' : undefined}

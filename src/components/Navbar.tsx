@@ -3,37 +3,55 @@ import { Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 interface NavbarProps {
+  currentPath: string;
+  onNavigate: (path: string, hashId?: string) => void;
   onOpenReserve: () => void;
 }
 
-const NAV_ITEMS = [
-  { href: '#degustacao', label: 'Degustação' },
-  { href: '#cardapio-completo', label: 'Cardápio' },
-  { href: '#galeria', label: 'Ambiente' },
-  { href: '#contato', label: 'Localização' },
+interface NavItem {
+  href: string;
+  label: string;
+  path: string;
+  hashId?: string;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: '/', label: 'Início', path: '/' },
+  { href: '/#degustacao', label: 'Degustação', path: '/', hashId: 'degustacao' },
+  { href: '/cardapio', label: 'Cardápio', path: '/cardapio' },
+  { href: '/#galeria', label: 'Ambiente', path: '/', hashId: 'galeria' },
+  { href: '/#contato', label: 'Localização', path: '/', hashId: 'contato' },
 ];
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  currentPath,
+  onNavigate,
+  onOpenReserve,
+}) => {
   const [scrolled, setScrolled] = useState(false);
-  const [activeHref, setActiveHref] = useState('#degustacao');
+  const [activeHomeHref, setActiveHomeHref] = useState('/');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
       const next = window.scrollY > 30;
       setScrolled((prev) => (prev === next ? prev : next));
+      if (currentPath === '/' && window.scrollY < 160) {
+        setActiveHomeHref('/');
+      }
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [currentPath]);
 
   useEffect(() => {
-    const ids = NAV_ITEMS.map((item) => item.href.slice(1));
-    const elements = ids
-      .map((id) => document.getElementById(id))
+    if (currentPath !== '/') return;
+    const sectionItems = NAV_ITEMS.filter((item) => item.hashId);
+    const elements = sectionItems
+      .map((item) => document.getElementById(item.hashId!))
       .filter((el): el is HTMLElement => Boolean(el));
 
     if (!elements.length || typeof IntersectionObserver === 'undefined') return;
@@ -42,7 +60,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setActiveHref(`#${entry.target.id}`);
+            setActiveHomeHref(`/#${entry.target.id}`);
           }
         }
       },
@@ -51,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, []);
+  }, [currentPath]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -60,6 +78,29 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  const isItemActive = (item: NavItem) => {
+    if (currentPath === '/cardapio') {
+      return item.path === '/cardapio';
+    }
+    if (currentPath === '/') {
+      return activeHomeHref === item.href;
+    }
+    return false;
+  };
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    item: NavItem,
+    closeDrawer = false
+  ) => {
+    e.preventDefault();
+    if (closeDrawer) setDrawerOpen(false);
+    if (item.path === '/') {
+      setActiveHomeHref(item.href);
+    }
+    onNavigate(item.path, item.hashId);
+  };
 
   return (
     <>
@@ -73,7 +114,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
           }`}
         >
           <a
-            href="#top"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              setDrawerOpen(false);
+              setActiveHomeHref('/');
+              onNavigate('/');
+            }}
             aria-label="Braseiro São Pedro — Voltar ao início"
             className="relative block w-[144px] sm:w-[168px] h-[35px] sm:h-[41px] overflow-hidden shrink-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
           >
@@ -86,12 +133,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
 
           <ul className="hidden md:flex items-center gap-6 lg:gap-7">
             {NAV_ITEMS.map((item) => {
-              const isActive = activeHref === item.href;
+              const isActive = isItemActive(item);
               return (
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    onClick={() => setActiveHref(item.href)}
+                    aria-current={item.path === '/cardapio' && currentPath === '/cardapio' ? 'page' : undefined}
+                    onClick={(e) => handleNavClick(e, item)}
                     className={`relative py-1.5 text-sm font-normal tracking-[0.02em] whitespace-nowrap shrink-0 transition-colors duration-200 ${
                       isActive ? 'text-[#fbf1dc]' : 'text-[#b7bac4] hover:text-[#fbf1dc]'
                     }`}
@@ -154,11 +202,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenReserve }) => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 8 }}
                 transition={{ delay: idx * 0.03, duration: 0.22, ease: EASE_OUT }}
-                onClick={() => {
-                  setActiveHref(item.href);
-                  setDrawerOpen(false);
-                }}
-                className="press-scale font-serif text-3xl text-[#fbf1dc] tracking-wide hover:text-[#dfb774] transition-colors"
+                onClick={(e) => handleNavClick(e, item, true)}
+                className={`press-scale font-serif text-3xl tracking-wide transition-colors ${
+                  isItemActive(item)
+                    ? 'text-[#dfb774]'
+                    : 'text-[#fbf1dc] hover:text-[#dfb774]'
+                }`}
               >
                 {item.label}
               </motion.a>

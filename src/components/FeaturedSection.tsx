@@ -6,8 +6,11 @@ import {
   HOUSE_FAVORITES,
 } from '../data/menuData';
 
+import { CardapioFilterId } from '../utils/menuFilter';
+
 interface FeaturedSectionProps {
   onOpenReserve: () => void;
+  onOpenCardapio: (categoria?: CardapioFilterId) => void;
 }
 
 const FavoriteEmblem: React.FC<{ kind: 'burger' | 'carreteiro' | 'pudim' | 'chopp' }> = ({
@@ -25,7 +28,10 @@ const FavoriteEmblem: React.FC<{ kind: 'burger' | 'carreteiro' | 'pudim' | 'chop
   }
 };
 
-export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenReserve }) => {
+export const FeaturedSection: React.FC<FeaturedSectionProps> = ({
+  onOpenReserve,
+  onOpenCardapio,
+}) => {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   return (
@@ -222,7 +228,11 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onOpenReserve 
                 </p>
               </div>
               <a
-                href="#cardapio-completo"
+                href="/cardapio?categoria=cortes"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenCardapio('cortes');
+                }}
                 className="press-scale inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-full bg-[#16171d]/85 text-[#fbf1dc] border border-[#d4a359]/45 text-sm font-medium whitespace-nowrap shrink-0 hover:bg-[#d4a359]/15 hover:border-[#eed4a3]"
               >
                 Explorar Cortes &amp; Guarnições
