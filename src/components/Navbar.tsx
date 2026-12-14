@@ -122,12 +122,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               onNavigate('/');
             }}
             aria-label="Braseiro São Pedro — Voltar ao início"
-            className="relative block w-[144px] sm:w-[168px] h-[35px] sm:h-[41px] overflow-hidden shrink-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
+            className="relative flex items-center w-[124px] sm:w-[148px] h-[44px] sm:h-[52px] shrink-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#eed4a3]"
           >
             <img
-              src="/assets/aistudio/Design_sem_nome__10__86ec6d51.png"
+              src="/assets/aistudio/teste__1080_x_1920_px___500_x_500_px___247_x_95_px___1__89f3571a.png"
               alt="Braseiro São Pedro — Est. 2025"
-              className="absolute left-[-17.5%] top-[-35%] w-[135%] max-w-none h-auto select-none pointer-events-none brightness-0 invert sepia-[0.24] opacity-95"
+              width={247}
+              height={95}
+              className="w-full h-full object-contain select-none pointer-events-none"
             />
           </a>
 

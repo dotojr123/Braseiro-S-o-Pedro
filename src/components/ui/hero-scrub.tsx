@@ -22,6 +22,8 @@ export type HeroScrubProps = {
   defaultAspect?: number;
   fallbackPosterUrl?: string;
   srTitle?: string;
+  logoSrc?: string;
+  logoAlt?: string;
   topSlot?: React.ReactNode;
   bottomSlot?: React.ReactNode;
 };
@@ -50,6 +52,8 @@ export function HeroScrub({
   defaultAspect = 16 / 9,
   fallbackPosterUrl,
   srTitle,
+  logoSrc,
+  logoAlt,
   topSlot,
   bottomSlot,
 }: HeroScrubProps) {
@@ -62,6 +66,7 @@ export function HeroScrub({
   const cardRef = useRef<HTMLDivElement>(null);
   const titleTopRef = useRef<HTMLParagraphElement>(null);
   const titleBottomRef = useRef<HTMLParagraphElement>(null);
+  const logoWrapRef = useRef<HTMLDivElement>(null);
   const topSlotRef = useRef<HTMLDivElement>(null);
   const bottomSlotRef = useRef<HTMLDivElement>(null);
 
@@ -145,8 +150,20 @@ export function HeroScrub({
       const tl = gsap.timeline({ delay: ENTRY_DELAY });
       tl.from(bgRef.current, { opacity: 0, duration: 0.75, ease: 'power2.out' });
       tl.from(cardRef.current, { opacity: 0, duration: 0.65, ease: 'power3.out' }, 0.15);
-      tl.from(titleTopRef.current, { opacity: 0, y: 20, duration: 0.55, ease: 'power3.out' }, 0.22);
-      tl.from(titleBottomRef.current, { opacity: 0, y: -20, duration: 0.55, ease: 'power3.out' }, 0.28);
+      if (logoWrapRef.current) {
+        tl.from(
+          logoWrapRef.current,
+          { opacity: 0, y: 24, scale: 0.94, duration: 0.65, ease: 'power3.out' },
+          0.22
+        );
+      } else {
+        if (titleTopRef.current) {
+          tl.from(titleTopRef.current, { opacity: 0, y: 20, duration: 0.55, ease: 'power3.out' }, 0.22);
+        }
+        if (titleBottomRef.current) {
+          tl.from(titleBottomRef.current, { opacity: 0, y: -20, duration: 0.55, ease: 'power3.out' }, 0.28);
+        }
+      }
       if (topSlotRef.current) {
         tl.from(topSlotRef.current, { opacity: 0, y: 12, duration: 0.45, ease: 'power3.out' }, 0.18);
       }
@@ -155,7 +172,7 @@ export function HeroScrub({
       }
     }, sectionRef);
     return () => ctx.revert();
-  }, [reduced]);
+  }, [reduced, logoSrc]);
 
   // Scroll-driven choreography — sticky layout without ScrollTrigger pin
   useEffect(() => {
@@ -218,24 +235,42 @@ export function HeroScrub({
       });
 
       master.to(cardRef.current, { scale: 1.02, ease: 'power2.out', duration: 0.15 }, 0);
-      master.to(
-        titleTopRef.current,
-        {
-          x: () => (window.innerWidth < 768 ? '-70vw' : '-60vw'),
-          ease: 'power2.inOut',
-          duration: 0.15,
-        },
-        0
-      );
-      master.to(
-        titleBottomRef.current,
-        {
-          x: () => (window.innerWidth < 768 ? '70vw' : '60vw'),
-          ease: 'power2.inOut',
-          duration: 0.15,
-        },
-        0
-      );
+      if (logoWrapRef.current) {
+        master.to(
+          logoWrapRef.current,
+          {
+            y: -26,
+            scale: 0.9,
+            opacity: 0,
+            ease: 'power2.inOut',
+            duration: 0.18,
+          },
+          0
+        );
+      } else {
+        if (titleTopRef.current) {
+          master.to(
+            titleTopRef.current,
+            {
+              x: () => (window.innerWidth < 768 ? '-70vw' : '-60vw'),
+              ease: 'power2.inOut',
+              duration: 0.15,
+            },
+            0
+          );
+        }
+        if (titleBottomRef.current) {
+          master.to(
+            titleBottomRef.current,
+            {
+              x: () => (window.innerWidth < 768 ? '70vw' : '60vw'),
+              ease: 'power2.inOut',
+              duration: 0.15,
+            },
+            0
+          );
+        }
+      }
 
       if (topSlotRef.current) {
         master.to(topSlotRef.current, { opacity: 0, y: -12, ease: 'power1.in', duration: 0.14 }, 0.04);
@@ -249,34 +284,58 @@ export function HeroScrub({
       }
 
       master.to(cardRef.current, { scale: immerseScale(), ease: 'power2.in', duration: 0.63 }, 0.15);
-      master.to(titleTopRef.current, { opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.15);
-      master.to(titleBottomRef.current, { opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.15);
+      if (!logoWrapRef.current) {
+        if (titleTopRef.current) {
+          master.to(titleTopRef.current, { opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.15);
+        }
+        if (titleBottomRef.current) {
+          master.to(titleBottomRef.current, { opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.15);
+        }
+      }
 
       master.to(
         cardRef.current,
         { scale: startScale(), ease: 'power3.inOut', duration: 0.22 },
         0.78
       );
-      master.to(
-        titleTopRef.current,
-        {
-          x: 0,
-          opacity: 1,
-          ease: 'power2.inOut',
-          duration: 0.22,
-        },
-        0.78
-      );
-      master.to(
-        titleBottomRef.current,
-        {
-          x: 0,
-          opacity: 1,
-          ease: 'power2.inOut',
-          duration: 0.22,
-        },
-        0.78
-      );
+      if (logoWrapRef.current) {
+        master.to(
+          logoWrapRef.current,
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            ease: 'power3.out',
+            duration: 0.22,
+          },
+          0.78
+        );
+      } else {
+        if (titleTopRef.current) {
+          master.to(
+            titleTopRef.current,
+            {
+              x: 0,
+              opacity: 1,
+              ease: 'power2.inOut',
+              duration: 0.22,
+            },
+            0.78
+          );
+        }
+        if (titleBottomRef.current) {
+          master.to(
+            titleBottomRef.current,
+            {
+              x: 0,
+              opacity: 1,
+              ease: 'power2.inOut',
+              duration: 0.22,
+            },
+            0.78
+          );
+        }
+      }
       if (topSlotRef.current) {
         master.to(
           topSlotRef.current,
@@ -296,7 +355,7 @@ export function HeroScrub({
     }, sectionRef);
 
     return () => ctx.revert();
-  }, [ready, framesOk, reduced, aspect, frameCount]);
+  }, [ready, framesOk, reduced, aspect, frameCount, logoSrc]);
 
   const tallHeight = reduced ? undefined : `${(PIN_VH_MULTIPLE + 1) * 100}vh`;
 
@@ -379,31 +438,49 @@ export function HeroScrub({
             />
           </div>
 
-          <p
-            ref={titleTopRef}
-            aria-hidden="true"
-            className="relative z-10 font-serif font-semibold uppercase text-[#eed4a3] text-center select-none will-change-transform drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
-            style={{
-              fontSize: 'clamp(2.75rem, 8.5vw, 6.75rem)',
-              lineHeight: 0.88,
-              letterSpacing: '-0.03em',
-            }}
-          >
-            {titleTop}
-          </p>
+          {logoSrc ? (
+            <div
+              ref={logoWrapRef}
+              aria-hidden="true"
+              className="relative z-10 flex items-center justify-center px-6 select-none will-change-transform"
+            >
+              <img
+                src={logoSrc}
+                alt={logoAlt || ''}
+                width={247}
+                height={95}
+                className="w-[240px] sm:w-[300px] md:w-[340px] h-auto object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.85)]"
+              />
+            </div>
+          ) : (
+            <>
+              <p
+                ref={titleTopRef}
+                aria-hidden="true"
+                className="relative z-10 font-serif font-semibold uppercase text-[#eed4a3] text-center select-none will-change-transform drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
+                style={{
+                  fontSize: 'clamp(2.75rem, 8.5vw, 6.75rem)',
+                  lineHeight: 0.88,
+                  letterSpacing: '-0.03em',
+                }}
+              >
+                {titleTop}
+              </p>
 
-          <p
-            ref={titleBottomRef}
-            aria-hidden="true"
-            className="relative z-10 font-serif font-semibold italic uppercase text-[#d4a359] text-center select-none will-change-transform drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
-            style={{
-              fontSize: 'clamp(2.75rem, 8.5vw, 6.75rem)',
-              lineHeight: 0.88,
-              letterSpacing: '-0.03em',
-            }}
-          >
-            {titleBottom}
-          </p>
+              <p
+                ref={titleBottomRef}
+                aria-hidden="true"
+                className="relative z-10 font-serif font-semibold italic uppercase text-[#d4a359] text-center select-none will-change-transform drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]"
+                style={{
+                  fontSize: 'clamp(2.75rem, 8.5vw, 6.75rem)',
+                  lineHeight: 0.88,
+                  letterSpacing: '-0.03em',
+                }}
+              >
+                {titleBottom}
+              </p>
+            </>
+          )}
         </div>
 
         {bottomSlot && (

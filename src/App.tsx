@@ -188,7 +188,7 @@ function BraseiroApp() {
   if (isCardapioRoute) {
     return (
       <>
-        <div className="min-h-screen bg-[#0a0b0e] text-[#f5efe6]">
+        <div className="min-h-screen bg-[#08090c] text-[#f5efe6]">
           <Navbar
             currentPath={pathname}
             onNavigate={navigateTo}

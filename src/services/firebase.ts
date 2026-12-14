@@ -99,18 +99,33 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
+async function testConnection(retries = 1): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    const isOffline =
+      error instanceof Error && error.message.includes('the client is offline');
+    if (isOffline && retries > 0) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      return testConnection(retries - 1);
+    }
+    if (isOffline) {
       console.error('Verifique a configuração do Firebase: cliente offline.');
     }
   }
 }
 
 if (typeof window !== 'undefined') {
-  void testConnection();
+  const scheduleProbe = () => {
+    window.setTimeout(() => {
+      void testConnection();
+    }, 800);
+  };
+  if (document.readyState === 'complete') {
+    scheduleProbe();
+  } else {
+    window.addEventListener('load', scheduleProbe, { once: true });
+  }
 }
 
 // In-memory OAuth access token cache (never stored in localStorage/sessionStorage)
