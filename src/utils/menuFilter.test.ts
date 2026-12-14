@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCardapioPath,
+  buildCategoryRoute,
   buildFilteredCardapio,
+  CARDAPIO_CATEGORIES,
   filterCutsList,
   filterDishList,
   normalizeSearchText,
+  parseCardapioCategoryFromPath,
   parseCardapioFilterFromSearch,
 } from './menuFilter';
 
@@ -53,4 +56,15 @@ test('parseCardapioFilterFromSearch and buildCardapioPath resolve categories saf
   assert.equal(buildCardapioPath(), '/cardapio');
   assert.equal(buildCardapioPath('todas'), '/cardapio');
   assert.equal(buildCardapioPath('cortes'), '/cardapio?categoria=cortes');
+});
+
+test('parseCardapioCategoryFromPath and buildCategoryRoute cover all 7 official categories', () => {
+  assert.equal(CARDAPIO_CATEGORIES.length, 7);
+  for (const cat of CARDAPIO_CATEGORIES) {
+    const path = buildCategoryRoute(cat.id);
+    assert.equal(path, `/cardapio/${cat.id}`);
+    assert.equal(parseCardapioCategoryFromPath(path), cat.id);
+  }
+  assert.equal(parseCardapioCategoryFromPath('/cardapio'), null);
+  assert.equal(parseCardapioCategoryFromPath('/cardapio/inexistente'), null);
 });

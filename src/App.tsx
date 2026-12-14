@@ -19,13 +19,17 @@ import { DiningAmbianceGallery } from './components/DiningAmbianceGallery';
 import { CustomerTestimonials } from './components/CustomerTestimonials';
 import { Navbar } from './components/Navbar';
 import { CardapioPage } from './components/CardapioPage';
+import { BebidasPage } from './components/BebidasPage';
+import { CategoryDetailPage } from './components/CategoryDetailPage';
 import { ReservationModal } from './components/ReservationModal';
 import { googleSignIn, initAuth, logout } from './services/firebase';
 import { upsertUserProfile } from './services/firestoreService';
-import { Reservation, ReservationDraft } from './types';
+import { MenuTabId, Reservation, ReservationDraft } from './types';
 import {
   buildCardapioPath,
+  buildCategoryRoute,
   CardapioFilterId,
+  parseCardapioCategoryFromPath,
   parseCardapioFilterFromSearch,
 } from './utils/menuFilter';
 
@@ -174,42 +178,111 @@ function BraseiroApp() {
     [locationSearch, pathname]
   );
 
+  const selectCategory = useCallback(
+    (categoria: MenuTabId) => {
+      navigateTo(buildCategoryRoute(categoria));
+    },
+    [navigateTo]
+  );
+
   const openCardapio = useCallback(
     (categoria?: CardapioFilterId) => {
+      if (categoria && categoria !== 'todas') {
+        navigateTo(buildCategoryRoute(categoria));
+        return;
+      }
       navigateTo(buildCardapioPath(categoria));
     },
     [navigateTo]
   );
 
   const isAdminRoute = pathname === '/admin';
-  const isCardapioRoute = pathname === '/cardapio';
+  const categorySubroute = parseCardapioCategoryFromPath(pathname);
   const cardapioFilter = parseCardapioFilterFromSearch(locationSearch);
+  const isBebidasRoute =
+    categorySubroute === 'bebidas' ||
+    (pathname === '/cardapio' && cardapioFilter === 'bebidas');
+  const isCardapioRoute = pathname === '/cardapio' && cardapioFilter !== 'bebidas';
+
+  if (isBebidasRoute) {
+    return (
+      <div className="min-h-screen bg-[#08090c] text-[#f5efe6]">
+        <Navbar
+          currentPath="/cardapio/bebidas"
+          onNavigate={navigateTo}
+          onOpenReserve={() => openReserve()}
+        />
+        <BebidasPage
+          onSelectCategory={selectCategory}
+          onBackToMenu={() => navigateTo('/cardapio')}
+          onNavigateHome={() => navigateTo('/')}
+          onOpenReserve={(notes) => openReserve(notes ? { notes } : undefined)}
+        />
+        <MobileActionBar onOpenReserve={() => openReserve()} />
+        <ReservationModal
+          isOpen={reserveModalOpen}
+          onClose={() => setReserveModalOpen(false)}
+          user={user}
+          prefill={reservePrefill}
+          onReservationCreated={handleReservationCreated}
+          onSignInRequest={handleGoogleSignIn}
+        />
+      </div>
+    );
+  }
+
+  if (categorySubroute !== null) {
+    return (
+      <div className="min-h-screen bg-[#08090c] text-[#f5efe6]">
+        <Navbar
+          currentPath={pathname}
+          onNavigate={navigateTo}
+          onOpenReserve={() => openReserve()}
+        />
+        <CategoryDetailPage
+          category={categorySubroute}
+          onSelectCategory={selectCategory}
+          onBackToMenu={() => navigateTo('/cardapio')}
+          onNavigateHome={() => navigateTo('/')}
+          onOpenReserve={(notes) => openReserve(notes ? { notes } : undefined)}
+        />
+        <MobileActionBar onOpenReserve={() => openReserve()} />
+        <ReservationModal
+          isOpen={reserveModalOpen}
+          onClose={() => setReserveModalOpen(false)}
+          user={user}
+          prefill={reservePrefill}
+          onReservationCreated={handleReservationCreated}
+          onSignInRequest={handleGoogleSignIn}
+        />
+      </div>
+    );
+  }
 
   if (isCardapioRoute) {
     return (
-      <>
-        <div className="min-h-screen bg-[#08090c] text-[#f5efe6]">
-          <Navbar
-            currentPath={pathname}
-            onNavigate={navigateTo}
-            onOpenReserve={() => openReserve()}
-          />
-          <CardapioPage
-            initialFilter={cardapioFilter}
-            onNavigateHome={() => navigateTo('/')}
-            onOpenReserve={(notes) => openReserve(notes ? { notes } : undefined)}
-          />
-          <MobileActionBar onOpenReserve={() => openReserve()} />
-          <ReservationModal
-            isOpen={reserveModalOpen}
-            onClose={() => setReserveModalOpen(false)}
-            user={user}
-            prefill={reservePrefill}
-            onReservationCreated={handleReservationCreated}
-            onSignInRequest={handleGoogleSignIn}
-          />
-        </div>
-      </>
+      <div className="min-h-screen bg-[#08090c] text-[#f5efe6]">
+        <Navbar
+          currentPath={pathname}
+          onNavigate={navigateTo}
+          onOpenReserve={() => openReserve()}
+        />
+        <CardapioPage
+          initialFilter={cardapioFilter}
+          onSelectCategory={selectCategory}
+          onNavigateHome={() => navigateTo('/')}
+          onOpenReserve={(notes) => openReserve(notes ? { notes } : undefined)}
+        />
+        <MobileActionBar onOpenReserve={() => openReserve()} />
+        <ReservationModal
+          isOpen={reserveModalOpen}
+          onClose={() => setReserveModalOpen(false)}
+          user={user}
+          prefill={reservePrefill}
+          onReservationCreated={handleReservationCreated}
+          onSignInRequest={handleGoogleSignIn}
+        />
+      </div>
     );
   }
 

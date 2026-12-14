@@ -6,7 +6,7 @@ interface HeroProps {
   onOpenReserve?: () => void;
 }
 
-const HERO_FRAME_COUNT = 115;
+const HERO_FRAME_COUNT = 121;
 
 export const Hero: React.FC<HeroProps> = () => {
   const frameUrl = useCallback(

@@ -34,11 +34,82 @@ export const CARDAPIO_FILTERS: { id: CardapioFilterId; label: string }[] = [
   { id: 'vinhos', label: 'Carta de Vinhos' },
 ];
 
+export interface CardapioCategoryMeta {
+  id: MenuTabId;
+  index: string;
+  label: string;
+  subtitle: string;
+  priceHighlight: string;
+  itemCountLabel: string;
+  isInteractiveExperience?: boolean;
+}
+
+export const CARDAPIO_CATEGORIES: CardapioCategoryMeta[] = [
+  {
+    id: 'entradas',
+    index: '01',
+    label: 'Para Começar',
+    subtitle: 'Baby beef, cupim casqueirado, provoleta e petiscos preparados na brasa.',
+    priceHighlight: 'A partir de R$ 13',
+    itemCountLabel: '12 opções',
+  },
+  {
+    id: 'cortes',
+    index: '02',
+    label: 'Cortes da Brasa',
+    subtitle: 'Picanha, Chorizo, Baby Beef, Maminha, Cupim, Fraldinha e Galeto em 300g e 600g.',
+    priceHighlight: 'Combo Braseiro + R$ 60',
+    itemCountLabel: '7 cortes',
+  },
+  {
+    id: 'acompanhamentos',
+    index: '03',
+    label: 'Acompanhamentos & Molhos',
+    subtitle: 'Arroz São Pedro com nata, batatas crocantes, farofas artesanais e molhos da casa.',
+    priceHighlight: 'A partir de R$ 10',
+    itemCountLabel: '18 opções',
+  },
+  {
+    id: 'executivo',
+    index: '04',
+    label: 'Executivo & Kids',
+    subtitle: 'Almoço executivo de seg. a sex. com 3 acompanhamentos e menu infantil até 10 anos.',
+    priceHighlight: 'A partir de R$ 29',
+    itemCountLabel: '8 opções',
+  },
+  {
+    id: 'sobremesas',
+    index: '05',
+    label: 'Sobremesas',
+    subtitle: 'Pudim tradicional, abacaxi caramelizado, banana na brasa e cookie com sorvete.',
+    priceHighlight: 'A partir de R$ 22',
+    itemCountLabel: '4 opções',
+  },
+  {
+    id: 'bebidas',
+    index: '06',
+    label: 'Bebidas & Drinks',
+    subtitle: 'Preparo interativo do bar, chopp Amstel & Heineken, não alcoólicos, doses e coquetelaria.',
+    priceHighlight: 'Drinks a partir de R$ 25',
+    itemCountLabel: '25 opções',
+    isInteractiveExperience: true,
+  },
+  {
+    id: 'vinhos',
+    index: '07',
+    label: 'Carta de Vinhos',
+    subtitle: 'Seleção de rótulos 750ml da Argentina, Chile, Portugal, Espanha, Itália e Brasil.',
+    priceHighlight: 'A partir de R$ 23',
+    itemCountLabel: '21 rótulos',
+  },
+];
+
 export interface CardapioSectionDish extends MenuDish {
   group: string;
 }
 
 const VALID_FILTERS = new Set<CardapioFilterId>(CARDAPIO_FILTERS.map((f) => f.id));
+const VALID_CATEGORIES = new Set<MenuTabId>(CARDAPIO_CATEGORIES.map((c) => c.id));
 
 export function parseCardapioFilterFromSearch(search: string): CardapioFilterId {
   const params = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
@@ -46,9 +117,21 @@ export function parseCardapioFilterFromSearch(search: string): CardapioFilterId 
   return raw && VALID_FILTERS.has(raw) ? raw : 'todas';
 }
 
+export function parseCardapioCategoryFromPath(pathname: string): MenuTabId | null {
+  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
+  const match = normalized.match(/^\/cardapio\/([a-z-]+)$/);
+  if (!match) return null;
+  const candidate = match[1] as MenuTabId;
+  return VALID_CATEGORIES.has(candidate) ? candidate : null;
+}
+
 export function buildCardapioPath(categoria?: CardapioFilterId): string {
   if (!categoria || categoria === 'todas') return '/cardapio';
   return `/cardapio?categoria=${encodeURIComponent(categoria)}`;
+}
+
+export function buildCategoryRoute(categoria: MenuTabId): string {
+  return `/cardapio/${encodeURIComponent(categoria)}`;
 }
 
 export function normalizeSearchText(value: string): string {

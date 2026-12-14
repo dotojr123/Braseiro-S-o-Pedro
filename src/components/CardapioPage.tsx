@@ -10,14 +10,17 @@ import {
 } from '../data/menuData';
 import {
   buildFilteredCardapio,
+  CARDAPIO_CATEGORIES,
   CARDAPIO_FILTERS,
   CardapioFilterId,
 } from '../utils/menuFilter';
+import { MenuTabId } from '../types';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface CardapioPageProps {
   initialFilter?: CardapioFilterId;
+  onSelectCategory: (category: MenuTabId) => void;
   onNavigateHome: () => void;
   onOpenReserve: (notes?: string) => void;
 }
@@ -230,6 +233,7 @@ function mapDishes(items: MenuDish[], group: string): MenuLedgerRow[] {
 
 export const CardapioPage: React.FC<CardapioPageProps> = ({
   initialFilter = 'todas',
+  onSelectCategory,
   onNavigateHome,
   onOpenReserve,
 }) => {
@@ -1087,8 +1091,63 @@ export const CardapioPage: React.FC<CardapioPageProps> = ({
           </div>
         </section>
 
-        {/* 5. CARDÁPIO COMPLETO (Ruled Ledger + Search + Category Filter Tabs + Yellow Marker Sweep) */}
-        <section id="cardapio-lista" className="ce-drops" aria-label="Cardápio Completo">
+        {/* 5. CATEGORIAS & CARDÁPIO COMPLETO */}
+        <section id="cardapio-lista" className="ce-drops" aria-label="Categorias e Cardápio Completo">
+          <div className="col-span-full mb-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-[#d4a359]/25">
+              <div>
+                <p className="ce-meta">Explore por Seção</p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#fbf1dc] mt-1">
+                  7 Categorias Oficiais do Cardápio
+                </h2>
+              </div>
+              <span className="ce-text-5 text-[#a6aab5]">
+                Selecione uma seção para abrir o cardápio dedicado
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5">
+              {CARDAPIO_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => onSelectCategory(cat.id)}
+                  className={`group text-left rounded-[16px] p-4 border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                    cat.isInteractiveExperience
+                      ? 'bg-gradient-to-br from-[#1d1714] via-[#14161c] to-[#121319] border-[#d4a359]/55 hover:border-[#eed4a3] shadow-[0_12px_28px_rgba(212,163,89,0.14)]'
+                      : 'bg-[#14161c]/88 border-[#d4a359]/24 hover:border-[#eed4a3]/65'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="ce-text-3 text-base text-[#dfb774] tabular-nums">
+                        {cat.index}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#a6aab5]">
+                        {cat.itemCountLabel}
+                      </span>
+                    </div>
+                    <h3 className="font-serif text-xl font-semibold text-[#fbf1dc] mt-1 group-hover:text-[#eed4a3] transition-colors">
+                      {cat.label}
+                    </h3>
+                    <p className="text-xs text-[#a6aab5] mt-1.5 leading-relaxed line-clamp-2">
+                      {cat.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#d4a359]/15 text-xs">
+                    <span className="text-[#eed4a3] font-medium tabular-nums">
+                      {cat.priceHighlight}
+                    </span>
+                    <span className="font-semibold text-[#fbf1dc] group-hover:translate-x-0.5 transition-transform">
+                      Abrir →
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="ce-ds-head">
             <h2 className="ce-text-2">
               Cardápio
@@ -1137,7 +1196,13 @@ export const CardapioPage: React.FC<CardapioPageProps> = ({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={() => setActiveFilter(tab.id)}
+                    onClick={() => {
+                      if (tab.id === 'bebidas') {
+                        onSelectCategory('bebidas');
+                        return;
+                      }
+                      setActiveFilter(tab.id);
+                    }}
                     className="ce-filter-tab"
                   >
                     {tab.label}

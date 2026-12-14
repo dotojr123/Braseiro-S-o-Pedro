@@ -79,8 +79,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const isCardapioSection = currentPath === '/cardapio' || currentPath.startsWith('/cardapio/');
+
   const isItemActive = (item: NavItem) => {
-    if (currentPath === '/cardapio') {
+    if (isCardapioSection) {
       return item.path === '/cardapio';
     }
     if (currentPath === '/') {
@@ -140,7 +142,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    aria-current={item.path === '/cardapio' && currentPath === '/cardapio' ? 'page' : undefined}
+                    aria-current={item.path === '/cardapio' && isCardapioSection ? 'page' : undefined}
                     onClick={(e) => handleNavClick(e, item)}
                     className={`relative py-1.5 text-sm font-normal tracking-[0.02em] whitespace-nowrap shrink-0 transition-colors duration-200 ${
                       isActive ? 'text-[#fbf1dc]' : 'text-[#b7bac4] hover:text-[#fbf1dc]'
