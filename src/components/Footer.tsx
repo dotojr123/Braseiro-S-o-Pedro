@@ -2,6 +2,7 @@ import React from 'react';
 import { RESTAURANT_INFO } from '../data/menuData';
 import Magnet from './reactbits/Magnet';
 import GradientMarquee from './reactbits/GradientMarquee';
+import TuckPileFooter from './ui/tuck-pile-footer';
 
 interface FooterProps {
   onOpenReserve: () => void;
@@ -73,88 +74,52 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReserve, onOpenCardapio })
         </div>
       </section>
 
-      {/* Footer */}
-      <footer id="contato" className="border-t border-[#d4a359]/15 bg-[#0a0b0e] pt-14 pb-8">
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-9 pb-10">
-            <div>
-              <div className="font-serif text-xl tracking-[0.14em] uppercase text-[#fbf1dc] mb-3">
-                {RESTAURANT_INFO.name}
-              </div>
-              <p className="text-sm text-[#888b96] max-w-[36ch] leading-relaxed">
-                Fogo, brasa e hospitalidade no Centro Histórico de Petrópolis. Cortes selecionados, guarnições artesanais, vinhos e chopp gelado todos os dias.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="font-serif text-lg text-[#eed4a3] mb-3.5">
-                Endereço &amp; Horário
-              </h4>
-              <ul className="space-y-2 text-sm text-[#b7bac4]">
-                <li>{RESTAURANT_INFO.address}</li>
-                <li>{RESTAURANT_INFO.cityStateZip}</li>
-                <li>{RESTAURANT_INFO.hours}</li>
-                <li>
-                  <a
-                    href={RESTAURANT_INFO.mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#eed4a3] hover:underline"
-                  >
-                    Ver rota no Google Maps →
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-serif text-lg text-[#eed4a3] mb-3.5">
-                Contato &amp; Redes
-              </h4>
-              <ul className="space-y-2 text-sm text-[#b7bac4]">
-                <li>
-                  <a href={RESTAURANT_INFO.phoneHref} className="hover:text-[#eed4a3]">
-                    Telefone: {RESTAURANT_INFO.phoneDisplay}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`https://wa.me/${RESTAURANT_INFO.whatsappNumber}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#eed4a3]"
-                  >
-                    WhatsApp: {RESTAURANT_INFO.whatsappDisplay}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`mailto:${RESTAURANT_INFO.email}`}
-                    className="hover:text-[#eed4a3]"
-                  >
-                    {RESTAURANT_INFO.email}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={RESTAURANT_INFO.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#eed4a3]"
-                  >
-                    Instagram: {RESTAURANT_INFO.instagramHandle}
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-6 border-t border-white/10 flex flex-wrap justify-between gap-3 text-xs text-[#888b96]">
-            <span>&copy; 2025–2026 Braseiro São Pedro. Todos os direitos reservados.</span>
-            <span>Est. 2025 · Fogo &amp; Brasa — Petrópolis, RJ</span>
-          </div>
-        </div>
-      </footer>
+      {/* Interactive Tuck-Pile Footer */}
+      <TuckPileFooter
+        id="contato"
+        columns={[
+          {
+            title: 'Braseiro',
+            links: [
+              { label: 'Início', href: '#top' },
+              { label: 'Degustação', href: '#degustacao' },
+              { label: 'Cardápio', onClick: onOpenCardapio, badge: '7' },
+              { label: 'Ambiente', href: '#galeria' },
+              { label: 'Reservar Mesa', onClick: onOpenReserve },
+            ],
+          },
+          {
+            title: 'Cardápio',
+            links: [
+              { label: 'Para Começar', href: '/cardapio?categoria=entradas' },
+              { label: 'Cortes da Brasa', href: '/cardapio?categoria=cortes' },
+              { label: 'Acompanhamentos', href: '/cardapio?categoria=acompanhamentos' },
+              { label: 'Executivo & Kids', href: '/cardapio?categoria=executivo' },
+              { label: 'Bebidas & Drinks', href: '/cardapio?categoria=bebidas' },
+              { label: 'Carta de Vinhos', href: '/cardapio?categoria=vinhos' },
+            ],
+          },
+          {
+            title: 'Contato',
+            links: [
+              { label: RESTAURANT_INFO.address, href: RESTAURANT_INFO.mapsUrl, external: true },
+              { label: RESTAURANT_INFO.hours, href: RESTAURANT_INFO.mapsUrl, external: true },
+              { label: RESTAURANT_INFO.phoneDisplay, href: RESTAURANT_INFO.phoneHref },
+              {
+                label: `WhatsApp ${RESTAURANT_INFO.whatsappDisplay}`,
+                href: `https://wa.me/${RESTAURANT_INFO.whatsappNumber}`,
+                external: true,
+              },
+              {
+                label: RESTAURANT_INFO.instagramHandle,
+                href: RESTAURANT_INFO.instagramUrl,
+                external: true,
+              },
+              { label: RESTAURANT_INFO.email, href: `mailto:${RESTAURANT_INFO.email}` },
+            ],
+          },
+        ]}
+      />
     </>
   );
 };
