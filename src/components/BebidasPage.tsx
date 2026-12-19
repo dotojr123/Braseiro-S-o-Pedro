@@ -284,7 +284,7 @@ function buildSpliceWorkerCode(): string {
               const ctx = ctxs[slot];
               ctx.clearRect(0, 0, cw, ch);
               drawClipB(ctx, frame, 1);
-              const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+              const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.94 });
               self.postMessage({ type: 'frame', idx: 127 + (idx - 3), blob });
             } finally {
               slotBusy[slot] = false;
@@ -300,7 +300,7 @@ function buildSpliceWorkerCode(): string {
               const ctx = ctxs[slot];
               ctx.clearRect(0, 0, cw, ch);
               ctx.drawImage(frame, 0, 0, cw, ch);
-              const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+              const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.94 });
               self.postMessage({ type: 'frame', idx, blob });
             } finally {
               slotBusy[slot] = false;
@@ -317,7 +317,7 @@ function buildSpliceWorkerCode(): string {
                 clipBBlend[bIdx].close();
                 clipBBlend[bIdx] = null;
               }
-              const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+              const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.94 });
               self.postMessage({ type: 'frame', idx, blob });
             } finally {
               slotBusy[slot] = false;
@@ -330,7 +330,7 @@ function buildSpliceWorkerCode(): string {
                 const ctx = ctxs[slot];
                 ctx.clearRect(0, 0, cw, ch);
                 ctx.drawImage(frame, 0, 0, cw, ch);
-                const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+                const blob = await canvases[slot].convertToBlob({ type: 'image/jpeg', quality: 0.94 });
                 self.postMessage({ type: 'frame', idx: splicedIdx, blob });
               } finally {
                 slotBusy[slot] = false;

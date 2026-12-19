@@ -141,42 +141,79 @@ const FAVORITES_WALL = [
   },
 ] as const;
 
+const DONENESS_PHOTO_URL =
+  '/assets/aistudio/teste__1080_x_1920_px___5__ac0e0d81.png';
+
 const ANATOMY_DETAILS = [
   {
     num: '1',
-    title: 'Selagem na Brasa',
-    desc: 'Fogo alto e carvão em brasa criam crosta dourada que preserva a suculência interna.',
-    x: 52,
-    y: 27,
-    pinLeft: '70%',
-    pinTop: '16%',
+    title: DONENESS_GUIDE[0].title,
+    desc: DONENESS_GUIDE[0].desc,
+    x: 74,
+    y: 18,
+    cx: 444,
+    cy: 70,
+    rx: 28,
+    ry: 74,
+    rotate: -43,
+    pinLeft: '84%',
+    pinTop: '26%',
   },
   {
     num: '2',
-    title: 'Aromáticos Frescos',
-    desc: 'Ramos de alecrim e manteiga artesanal perfumam a peça ao sair da grelha.',
-    x: 51,
-    y: 58,
-    pinLeft: '63%',
-    pinTop: '50%',
+    title: DONENESS_GUIDE[1].title,
+    desc: DONENESS_GUIDE[1].desc,
+    x: 62,
+    y: 29,
+    cx: 374,
+    cy: 118,
+    rx: 28,
+    ry: 80,
+    rotate: -43,
+    pinLeft: '73%',
+    pinTop: '43%',
   },
   {
     num: '3',
-    title: 'Marmorização & Ponto',
-    desc: 'Cinco pontos preparados sob medida — do mal passado ao bem passado.',
-    x: 26,
-    y: 52,
-    pinLeft: '14%',
-    pinTop: '42%',
+    title: DONENESS_GUIDE[2].title,
+    desc: DONENESS_GUIDE[2].desc,
+    x: 51,
+    y: 42,
+    cx: 304,
+    cy: 170,
+    rx: 28,
+    ry: 82,
+    rotate: -43,
+    pinLeft: '62%',
+    pinTop: '58%',
   },
   {
     num: '4',
-    title: 'Flor de Sal & Pimenta',
-    desc: 'Finalização leve com cristais de sal para realçar o sabor natural da carne.',
-    x: 50,
-    y: 86,
-    pinLeft: '72%',
-    pinTop: '84%',
+    title: DONENESS_GUIDE[3].title,
+    desc: DONENESS_GUIDE[3].desc,
+    x: 39,
+    y: 55,
+    cx: 234,
+    cy: 222,
+    rx: 28,
+    ry: 82,
+    rotate: -43,
+    pinLeft: '51%',
+    pinTop: '72%',
+  },
+  {
+    num: '5',
+    title: DONENESS_GUIDE[4].title,
+    desc: DONENESS_GUIDE[4].desc,
+    x: 27,
+    y: 69,
+    cx: 162,
+    cy: 276,
+    rx: 28,
+    ry: 82,
+    rotate: -43,
+    pinLeft: '36%',
+    pinTop: '88%',
   },
 ];
 
@@ -930,16 +967,16 @@ export const CardapioPage: React.FC<CardapioPageProps> = ({
           </ul>
         </section>
 
-        {/* 3. CORTE NOBRE (Sticky 4-Stop Zoom Tour) */}
-        <section id="heavy" className="ce-heavy" aria-label="Anatomia do Corte">
+        {/* 3. PONTOS DA CARNE (Sticky 5-Stop Zoom Tour) */}
+        <section id="heavy" className="ce-heavy" aria-label="Pontos da Carne">
           <div className="ce-hv-head">
             <h2 className="ce-text-2">
-              Corte
+              Pontos
               <br />
-              nobre
+              da carne
             </h2>
             <p className="ce-text-7">
-              Da escolha da peça ao descanso na tábua. Cada etapa na grelha garante crosta dourada, aroma de carvão e suculência em todos os pontos.
+              Escolha o ponto ideal para o seu corte na brasa viva. Do mal passado bem vermelho ao bem passado suculento, servimos exatamente como você prefere.
             </p>
           </div>
 
@@ -975,11 +1012,11 @@ export const CardapioPage: React.FC<CardapioPageProps> = ({
               >
                 {!failedImages['heavy-hero'] ? (
                   <img
-                    src={GENERATED_ASSETS.heroSteak}
-                    alt="Corte nobre na brasa fatiado com alecrim fresco e flor de sal"
+                    src={DONENESS_PHOTO_URL}
+                    alt="Comparativo visual dos cinco pontos da carne: do mal passado ao bem passado"
                     referrerPolicy="no-referrer"
                     onError={() => markImageFailed('heavy-hero')}
-                    style={{ backgroundColor: '#1b1814' }}
+                    className="drop-shadow-[0_24px_32px_rgba(0,0,0,0.82)]"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-[#1c1a17] text-[#eed4a3]">
@@ -987,11 +1024,17 @@ export const CardapioPage: React.FC<CardapioPageProps> = ({
                   </div>
                 )}
 
-                <svg className="ce-hv-marks" viewBox="0 0 400 500" aria-hidden="true">
-                  <ellipse cx="208" cy="135" rx="70" ry="80" />
-                  <ellipse cx="204" cy="290" rx="44" ry="60" />
-                  <ellipse cx="104" cy="260" rx="46" ry="52" />
-                  <ellipse cx="200" cy="430" rx="80" ry="42" />
+                <svg className="ce-hv-marks" viewBox="0 0 600 400" aria-hidden="true">
+                  {ANATOMY_DETAILS.map((detail) => (
+                    <ellipse
+                      key={detail.num}
+                      cx={detail.cx}
+                      cy={detail.cy}
+                      rx={detail.rx}
+                      ry={detail.ry}
+                      transform={`rotate(${detail.rotate} ${detail.cx} ${detail.cy})`}
+                    />
+                  ))}
                 </svg>
 
                 {ANATOMY_DETAILS.map((detail) => (

@@ -7,7 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 const PIN_VH_MULTIPLE = 3.2;
-const IMMERSE_OVERFILL = 1.08;
+const IMMERSE_OVERFILL = 1.04;
 const ENTRY_DELAY = 0.15;
 const CARD_START_SCALE = 1;
 
@@ -75,6 +75,78 @@ export function HeroScrub({
   const [aspect, setAspect] = useState<number>(defaultAspect);
   const reduced = usePrefersReducedMotion();
 
+  const drawImageToCanvas = (canvas: HTMLCanvasElement, img: HTMLImageElement) => {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.max(2, Math.round((rect.width || img.naturalWidth) * dpr));
+    const targetH = Math.max(2, Math.round((rect.height || img.naturalHeight) * dpr));
+
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx || !img.naturalWidth || !img.naturalHeight) return;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const canvasRatio = targetW / targetH;
+
+    // On landscape viewports displaying a portrait (9:16) video, render the full-height
+    // sharp frame centered over matching studio black with feathered side edges.
+    if (canvasRatio > imgRatio * 1.15) {
+      ctx.fillStyle = '#050507';
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      const drawH = targetH;
+      const drawW = Math.round(drawH * imgRatio);
+      const drawX = Math.round((targetW - drawW) / 2);
+
+      // Main crisp foreground frame at full supersampled resolution
+      ctx.drawImage(img, drawX, 0, drawW, drawH);
+
+      // Smooth horizontal feather so the portrait frame melts seamlessly into the dark hero
+      const fadeW = Math.max(32, Math.round(drawW * 0.14));
+      const leftFade = ctx.createLinearGradient(drawX, 0, drawX + fadeW, 0);
+      leftFade.addColorStop(0, 'rgba(5, 5, 7, 1)');
+      leftFade.addColorStop(0.45, 'rgba(5, 5, 7, 0.55)');
+      leftFade.addColorStop(1, 'rgba(5, 5, 7, 0)');
+      ctx.fillStyle = leftFade;
+      ctx.fillRect(drawX - 1, 0, fadeW + 2, targetH);
+
+      const rightFade = ctx.createLinearGradient(drawX + drawW - fadeW, 0, drawX + drawW, 0);
+      rightFade.addColorStop(0, 'rgba(5, 5, 7, 0)');
+      rightFade.addColorStop(0.55, 'rgba(5, 5, 7, 0.55)');
+      rightFade.addColorStop(1, 'rgba(5, 5, 7, 1)');
+      ctx.fillStyle = rightFade;
+      ctx.fillRect(drawX + drawW - fadeW - 1, 0, fadeW + 2, targetH);
+      return;
+    }
+
+    // Portrait / matching aspect ratio: full-bleed crisp cover draw
+    let drawW: number;
+    let drawH: number;
+    let drawX: number;
+    let drawY: number;
+
+    if (canvasRatio > imgRatio) {
+      drawW = targetW;
+      drawH = drawW / imgRatio;
+      drawX = 0;
+      drawY = (targetH - drawH) / 2;
+    } else {
+      drawH = targetH;
+      drawW = drawH * imgRatio;
+      drawX = (targetW - drawW) / 2;
+      drawY = 0;
+    }
+
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+  };
+
   useEffect(() => {
     let cancelled = false;
     let errored = 0;
@@ -86,10 +158,7 @@ export function HeroScrub({
       if (cancelled) return;
       const canvas = canvasRef.current;
       if (canvas && img.naturalWidth && img.naturalHeight) {
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0);
+        drawImageToCanvas(canvas, img);
         lastDrawnRef.current = 0;
         setAspect(img.naturalWidth / img.naturalHeight);
       }
@@ -210,11 +279,28 @@ export function HeroScrub({
         }
         if (lastDrawnRef.current === useIdx) return;
         const img = imagesRef.current[useIdx];
-        const ctx2 = canvas.getContext('2d');
-        if (!ctx2 || !img) return;
-        ctx2.drawImage(img, 0, 0, canvas.width, canvas.height);
+        if (!img) return;
+        drawImageToCanvas(canvas, img);
         lastDrawnRef.current = useIdx;
       };
+
+      const redrawCurrent = () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const idx = lastDrawnRef.current >= 0 ? lastDrawnRef.current : 0;
+        const img = imagesRef.current[idx];
+        if (img && img.complete && img.naturalWidth > 0) {
+          drawImageToCanvas(canvas, img);
+        }
+      };
+
+      const resizeObserver =
+        typeof ResizeObserver !== 'undefined' && canvasRef.current
+          ? new ResizeObserver(redrawCurrent)
+          : null;
+      if (resizeObserver && canvasRef.current) {
+        resizeObserver.observe(canvasRef.current);
+      }
 
       gsap.set(cardRef.current, { scale: startScale(), transformOrigin: '50% 50%' });
 
@@ -352,6 +438,9 @@ export function HeroScrub({
       }
 
       ScrollTrigger.refresh();
+      return () => {
+        resizeObserver?.disconnect();
+      };
     }, sectionRef);
 
     return () => ctx.revert();
@@ -411,13 +500,13 @@ export function HeroScrub({
         <div className="relative z-10 flex h-full w-full flex-col items-center justify-end pb-24 sm:pb-28 md:pb-12 gap-2 sm:gap-3">
           <div
             ref={cardRef}
-            className="absolute inset-0 z-0 h-full w-full overflow-hidden will-change-transform bg-[#0d0e12]"
+            className="absolute inset-0 z-0 h-full w-full overflow-hidden will-change-transform bg-[#050507]"
           >
             {framesOk ? (
               <canvas
                 ref={canvasRef}
                 aria-hidden="true"
-                className="h-full w-full object-cover"
+                className="block h-full w-full"
               />
             ) : (
               fallbackPosterUrl && (
@@ -430,11 +519,7 @@ export function HeroScrub({
             )}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a0b0e]/65 via-[#0a0b0e]/28 to-[#0a0b0e]/85"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 shadow-[inset_0_0_120px_rgba(0,0,0,0.55)]"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#050507]/45 via-transparent to-[#050507]/72"
             />
           </div>
 
