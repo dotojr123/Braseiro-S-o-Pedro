@@ -31,7 +31,10 @@ function createFirestoreClient() {
   try {
     return initializeFirestore(
       app,
-      { experimentalAutoDetectLongPolling: true },
+      {
+        experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 15 },
+      },
       firebaseConfig.firestoreDatabaseId
     );
   } catch {

@@ -170,36 +170,53 @@ export function HeroScrub({
       if (!cancelled && (reduced || errored >= 5)) setFramesOk(false);
     };
 
-    const loadOne = (i: number) => {
+    const loadOne = (i: number, onDone?: () => void) => {
       const img = new window.Image();
       img.decoding = 'async';
-      if (i < 4) {
+      if (i === 0) {
         (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high';
       }
-      img.onerror = onErr;
-      if (i === 0) {
-        img.onload = () => onFirstReady(img);
-      }
+      const finish = () => {
+        if (onDone) onDone();
+      };
+      img.onerror = () => {
+        onErr();
+        finish();
+      };
+      img.onload = () => {
+        if (i === 0) onFirstReady(img);
+        finish();
+      };
       img.src = frameUrl(i);
       images[i] = img;
     };
 
-    const initialCount = Math.min(20, count);
-    for (let i = 0; i < initialCount; i++) loadOne(i);
+    const queue: number[] = [];
+    for (let i = 1; i < count; i++) queue.push(i);
 
     let timer: ReturnType<typeof setTimeout> | null = null;
-    if (!reduced && initialCount < count) {
-      const BATCH = 20;
-      let cursor = initialCount;
-      const loadNext = () => {
-        if (cancelled) return;
-        const end = Math.min(count, cursor + BATCH);
-        for (let i = cursor; i < end; i++) loadOne(i);
-        cursor = end;
-        if (cursor < count) timer = setTimeout(loadNext, 80);
+    const startQueue = () => {
+      if (cancelled || queue.length === 0) return;
+      const MAX_CONCURRENT = 4;
+      let active = 0;
+      const pump = () => {
+        while (!cancelled && active < MAX_CONCURRENT && queue.length > 0) {
+          const idx = queue.shift()!;
+          active++;
+          loadOne(idx, () => {
+            active--;
+            if (!cancelled) pump();
+          });
+        }
       };
-      timer = setTimeout(loadNext, 180);
-    }
+      pump();
+    };
+
+    loadOne(0, () => {
+      if (!cancelled && !reduced) {
+        timer = setTimeout(startQueue, 120);
+      }
+    });
 
     const fallbackTimer = window.setTimeout(() => {
       if (!cancelled && !images[0]?.complete) setFramesOk(false);
