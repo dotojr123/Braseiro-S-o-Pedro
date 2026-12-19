@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import {
   doc,
+  enableNetwork,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
@@ -30,7 +31,7 @@ function createFirestoreClient() {
   try {
     return initializeFirestore(
       app,
-      { experimentalForceLongPolling: true },
+      { experimentalAutoDetectLongPolling: true },
       firebaseConfig.firestoreDatabaseId
     );
   } catch {
@@ -99,27 +100,71 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection(retries = 1): Promise<void> {
+let connectionProbeStarted = false;
+
+function isTransientOfflineError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const msg = error.message.toLowerCase();
+  const code = (error as { code?: string }).code?.toLowerCase() ?? '';
+  return (
+    msg.includes('the client is offline') ||
+    msg.includes('could not reach cloud firestore backend') ||
+    code === 'unavailable' ||
+    code === 'deadline-exceeded'
+  );
+}
+
+async function testConnection(retriesLeft = 2, attempt = 0): Promise<void> {
+  if (!firebaseConfig.projectId || !firebaseConfig.firestoreDatabaseId) {
+    console.error('Verifique a configuração do Firebase: projectId ou firestoreDatabaseId ausente.');
+    return;
+  }
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    window.addEventListener(
+      'online',
+      () => {
+        void testConnection(1, 0);
+      },
+      { once: true }
+    );
+    return;
+  }
+
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    const isOffline =
-      error instanceof Error && error.message.includes('the client is offline');
-    if (isOffline && retries > 0) {
-      await new Promise((resolve) => window.setTimeout(resolve, 1500));
-      return testConnection(retries - 1);
+    if (isTransientOfflineError(error) && retriesLeft > 0) {
+      const delayMs = 2000 * Math.pow(2, attempt);
+      await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+      try {
+        await enableNetwork(db);
+      } catch {
+        // Ignora falha ao reabilitar rede em caso de troca de aba
+      }
+      return testConnection(retriesLeft - 1, attempt + 1);
     }
-    if (isOffline) {
+
+    if (isTransientOfflineError(error)) {
       console.error('Verifique a configuração do Firebase: cliente offline.');
     }
   }
 }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && !connectionProbeStarted) {
+  connectionProbeStarted = true;
+  const startProbe = () => {
+    void testConnection();
+  };
   const scheduleProbe = () => {
-    window.setTimeout(() => {
-      void testConnection();
-    }, 800);
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      win.requestIdleCallback(startProbe, { timeout: 3000 });
+    } else {
+      window.setTimeout(startProbe, 2000);
+    }
   };
   if (document.readyState === 'complete') {
     scheduleProbe();

@@ -20,7 +20,12 @@ import { CustomerTestimonials } from './components/CustomerTestimonials';
 import { Navbar } from './components/Navbar';
 import { CardapioPage } from './components/CardapioPage';
 import { BebidasPage } from './components/BebidasPage';
-import { CategoryDetailPage } from './components/CategoryDetailPage';
+import { EntradasPage } from './components/categories/EntradasPage';
+import { CortesPage } from './components/categories/CortesPage';
+import { AcompanhamentosPage } from './components/categories/AcompanhamentosPage';
+import { ExecutivoPage } from './components/categories/ExecutivoPage';
+import { SobremesasPage } from './components/categories/SobremesasPage';
+import { VinhosPage } from './components/categories/VinhosPage';
 import { ReservationModal } from './components/ReservationModal';
 import { googleSignIn, initAuth, logout } from './services/firebase';
 import { upsertUserProfile } from './services/firestoreService';
@@ -232,6 +237,32 @@ function BraseiroApp() {
   }
 
   if (categorySubroute !== null) {
+    const sharedProps = {
+      onSelectCategory: selectCategory,
+      onBackToMenu: () => navigateTo('/cardapio'),
+      onNavigateHome: () => navigateTo('/'),
+      onOpenReserve: (notes?: string) => openReserve(notes ? { notes } : undefined),
+    };
+
+    const renderCategoryPage = () => {
+      switch (categorySubroute) {
+        case 'entradas':
+          return <EntradasPage {...sharedProps} />;
+        case 'cortes':
+          return <CortesPage {...sharedProps} />;
+        case 'acompanhamentos':
+          return <AcompanhamentosPage {...sharedProps} />;
+        case 'executivo':
+          return <ExecutivoPage {...sharedProps} />;
+        case 'sobremesas':
+          return <SobremesasPage {...sharedProps} />;
+        case 'vinhos':
+          return <VinhosPage {...sharedProps} />;
+        default:
+          return <EntradasPage {...sharedProps} />;
+      }
+    };
+
     return (
       <div className="min-h-screen bg-[#08090c] text-[#f5efe6]">
         <Navbar
@@ -239,13 +270,7 @@ function BraseiroApp() {
           onNavigate={navigateTo}
           onOpenReserve={() => openReserve()}
         />
-        <CategoryDetailPage
-          category={categorySubroute}
-          onSelectCategory={selectCategory}
-          onBackToMenu={() => navigateTo('/cardapio')}
-          onNavigateHome={() => navigateTo('/')}
-          onOpenReserve={(notes) => openReserve(notes ? { notes } : undefined)}
-        />
+        {renderCategoryPage()}
         <MobileActionBar onOpenReserve={() => openReserve()} />
         <ReservationModal
           isOpen={reserveModalOpen}
