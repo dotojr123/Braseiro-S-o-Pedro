@@ -27,7 +27,7 @@ import { ExecutivoPage } from './components/categories/ExecutivoPage';
 import { SobremesasPage } from './components/categories/SobremesasPage';
 import { VinhosPage } from './components/categories/VinhosPage';
 import { ReservationModal } from './components/ReservationModal';
-import { googleSignIn, initAuth, logout } from './services/firebase';
+import { googleSignIn, initAuth, logout, testConnection } from './services/firebase';
 import { upsertUserProfile } from './services/firestoreService';
 import { MenuTabId, Reservation, ReservationDraft } from './types';
 import {
@@ -79,6 +79,7 @@ function BraseiroApp() {
   }, []);
 
   const handleGoogleSignIn = useCallback(async () => {
+    void testConnection();
     const result = await googleSignIn();
     setUser(result.user);
     setAccessToken(result.accessToken);
@@ -94,6 +95,7 @@ function BraseiroApp() {
   }, []);
 
   const openReserve = useCallback((prefill?: Partial<ReservationDraft>) => {
+    void testConnection();
     setReservePrefill(prefill ?? null);
     setReserveModalOpen(true);
   }, []);
@@ -109,6 +111,12 @@ function BraseiroApp() {
   const [pendingHash, setPendingHash] = useState<string | null>(
     () => window.location.hash.replace(/^#/, '') || null
   );
+
+  useEffect(() => {
+    if (pathname === '/admin') {
+      void testConnection();
+    }
+  }, [pathname]);
 
   useEffect(() => {
     const onPopState = () => {

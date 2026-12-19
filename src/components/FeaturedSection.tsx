@@ -1,12 +1,57 @@
 import React, { useState } from 'react';
 import { Beer, Flame, Sparkles, UtensilsCrossed } from 'lucide-react';
 import {
-  FEATURED_STARTERS,
   GENERATED_ASSETS,
   HOUSE_FAVORITES,
 } from '../data/menuData';
+import CircularGallery, { CircularGalleryItem } from './ui/circular-gallery';
 
 import { CardapioFilterId } from '../utils/menuFilter';
+
+const ENTRADAS_GALLERY_ITEMS: CircularGalleryItem[] = [
+  {
+    image: GENERATED_ASSETS.featuredBabyBeef,
+    text: 'Baby Beef · R$ 99',
+    description:
+      'Baby Beef com Creme de Gorgonzola — Cortes preparados na brasa (300g), finalizados com creme de gorgonzola suave e batata portuguesa crocante.',
+    alt: 'Baby Beef fatiado com creme de gorgonzola e batata portuguesa',
+  },
+  {
+    image: GENERATED_ASSETS.featuredPaoAlho,
+    text: 'Pão de Alho · R$ 22',
+    description:
+      'Dupla de Pão de Alho com Parmesão — Crocante por fora e cremoso por dentro, gratinado na brasa com queijo parmesão. (Individual: R$ 13)',
+    alt: 'Pão de alho artesanal gratinado com parmesão na brasa',
+  },
+  {
+    image: GENERATED_ASSETS.featuredCupim,
+    text: 'Cupim · R$ 89',
+    description:
+      'Cupim do Braseiro — Cupim casqueirado (300g) lentamente na brasa, finalizado na manteiga e servido com batata frita.',
+    alt: 'Cupim do Braseiro finalizado na manteiga com batatas crocantes',
+  },
+  {
+    image: GENERATED_ASSETS.specialChefPicanha,
+    text: 'Picanha · R$ 119',
+    description:
+      'Picanha da Brasa — Corte nobre selado em alta temperatura na grelha de carvão, servido na pedra vulcânica com arroz carreteiro cremoso.',
+    alt: 'Picanha fatiada na pedra vulcânica com arroz carreteiro',
+  },
+  {
+    image: GENERATED_ASSETS.heroSteak,
+    text: 'Cortes na Brasa',
+    description:
+      'Seleção diária de cortes nobres preparados no calor do carvão e finalizados com flor de sal e alecrim.',
+    alt: 'Corte nobre selado na brasa com flor de sal',
+  },
+  {
+    image: GENERATED_ASSETS.galleryDiningSalao,
+    text: 'Salão Principal',
+    description:
+      'Ambiente acolhedor no Centro Histórico de Petrópolis, com área kids e chopp trincando todos os dias.',
+    alt: 'Salão principal do Braseiro São Pedro',
+  },
+];
 
 interface FeaturedSectionProps {
   onOpenReserve: () => void;
@@ -41,8 +86,8 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({
         id="destaques"
         className="py-16 sm:py-24 border-y border-[#d4a359]/10 bg-gradient-to-b from-[#14161c]/65 to-[#0c0d11]/85"
       >
-        <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
-          <header className="text-center mb-10 sm:mb-14">
+        <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-6">
+          <header className="text-center mb-6 sm:mb-8 px-4">
             <p className="text-xs tracking-[0.2em] uppercase text-[#dfb774] mb-2">
               Para Começar
             </p>
@@ -50,50 +95,29 @@ export const FeaturedSection: React.FC<FeaturedSectionProps> = ({
               Entradas da Brasa
             </h2>
             <div className="w-16 h-px mx-auto mt-3.5 bg-gradient-to-r from-transparent via-[#dfb774] to-transparent opacity-65" />
+            <p className="text-xs sm:text-sm text-[#9ca0ab] mt-3.5 max-w-md mx-auto">
+              Arraste para os lados ou clique em um prato para ver os detalhes.
+            </p>
           </header>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURED_STARTERS.map((item) => (
-              <article
-                key={item.id}
-                className="group rounded-[18px] border border-[#d4a359]/25 bg-gradient-to-b from-[#171921] to-[#11131a] p-3.5 pb-6 flex flex-col shadow-[0_18px_46px_rgba(0,0,0,0.45)] transition-colors duration-200 hover:border-[#d4a359]/45"
-              >
-                <div className="relative h-[220px] shrink-0 mb-5">
-                  <div className="w-full h-full rounded-[14px] overflow-hidden bg-[#0d0e12] border border-white/5">
-                    {!failedImages[item.id] ? (
-                      <img
-                        src={item.image}
-                        alt={item.alt}
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [item.id]: true }))
-                        }
-                        className="hover-img-scale w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#161820] text-[#dfb774]">
-                        <Flame size={28} />
-                        <span className="font-serif text-base text-[#fbf1dc]">
-                          {item.title}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  <span className="absolute right-3 -bottom-3.5 z-10 px-3.5 py-1.5 rounded-full bg-gradient-to-br from-[#f7dfaf] to-[#d39f4e] text-[#14110b] text-sm font-bold tabular-nums shadow-[0_6px_18px_rgba(0,0,0,0.55)]">
-                    {item.price}
-                  </span>
-                </div>
-
-                <div className="px-1.5 flex-1">
-                  <h3 className="text-[1.04rem] font-medium text-[#f5efe6] leading-snug mb-2">
-                    {item.title}
-                  </h3>
-                  <p className="text-[0.85rem] font-light text-[#888b96] leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-              </article>
-            ))}
+          <div className="relative w-full h-[450px] sm:h-[520px]">
+            <CircularGallery
+              items={ENTRADAS_GALLERY_ITEMS}
+              bend={2.5}
+              textColor="#eed4a3"
+              borderRadius={0.05}
+              scrollSpeed={2}
+              scrollEase={0.06}
+              itemSize={0.94}
+              itemAspect={0.92}
+              gap={0.28}
+              wave={0.8}
+              fadeEdges={0.12}
+              shadow={0.35}
+              autoScroll={0.22}
+              openOnClick
+              intro
+            />
           </div>
         </div>
       </section>

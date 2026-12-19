@@ -103,7 +103,8 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-let connectionProbeStarted = false;
+let connectionProbeDone = false;
+let connectionProbeInFlight: Promise<boolean> | null = null;
 
 function isTransientOfflineError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
@@ -117,25 +118,52 @@ function isTransientOfflineError(error: unknown): boolean {
   );
 }
 
-async function testConnection(retriesLeft = 2, attempt = 0): Promise<void> {
+async function checkFirestoreRestReachable(timeoutMs = 4000): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const basePath = `projects/${encodeURIComponent(
+      firebaseConfig.projectId
+    )}/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}/documents`;
+    const url = `https://firestore.googleapis.com/v1/${basePath}:batchGet?key=${encodeURIComponent(
+      firebaseConfig.apiKey
+    )}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal,
+      body: JSON.stringify({
+        documents: [`projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/test/connection`],
+      }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function runConnectionProbe(retriesLeft = 1, attempt = 0): Promise<boolean> {
   if (!firebaseConfig.projectId || !firebaseConfig.firestoreDatabaseId) {
     console.error('Verifique a configuração do Firebase: projectId ou firestoreDatabaseId ausente.');
-    return;
+    return false;
   }
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    window.addEventListener(
-      'online',
-      () => {
-        void testConnection(1, 0);
-      },
-      { once: true }
-    );
-    return;
+    return false;
+  }
+
+  const reachable = await checkFirestoreRestReachable(4000);
+  if (!reachable) {
+    return false;
   }
 
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
+    connectionProbeDone = true;
+    return true;
   } catch (error) {
     if (isTransientOfflineError(error) && retriesLeft > 0) {
       const delayMs = 2000 * Math.pow(2, attempt);
@@ -145,35 +173,33 @@ async function testConnection(retriesLeft = 2, attempt = 0): Promise<void> {
       } catch {
         // Ignora falha ao reabilitar rede em caso de troca de aba
       }
-      return testConnection(retriesLeft - 1, attempt + 1);
+      return runConnectionProbe(retriesLeft - 1, attempt + 1);
     }
 
     if (isTransientOfflineError(error)) {
       console.error('Verifique a configuração do Firebase: cliente offline.');
     }
+    return false;
   }
 }
 
-if (typeof window !== 'undefined' && !connectionProbeStarted) {
-  connectionProbeStarted = true;
-  const startProbe = () => {
-    void testConnection();
-  };
-  const scheduleProbe = () => {
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      win.requestIdleCallback(startProbe, { timeout: 3000 });
-    } else {
-      window.setTimeout(startProbe, 2000);
-    }
-  };
-  if (document.readyState === 'complete') {
-    scheduleProbe();
-  } else {
-    window.addEventListener('load', scheduleProbe, { once: true });
+export function testConnection(force = false): Promise<boolean> {
+  if (typeof window === 'undefined') {
+    return Promise.resolve(false);
   }
+  if (connectionProbeDone && !force) {
+    return Promise.resolve(true);
+  }
+  if (connectionProbeInFlight && !force) {
+    return connectionProbeInFlight;
+  }
+  const probe = runConnectionProbe().finally(() => {
+    if (connectionProbeInFlight === probe) {
+      connectionProbeInFlight = null;
+    }
+  });
+  connectionProbeInFlight = probe;
+  return probe;
 }
 
 // In-memory OAuth access token cache (never stored in localStorage/sessionStorage)
