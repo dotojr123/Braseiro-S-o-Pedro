@@ -146,10 +146,10 @@ const RESPONSIVE = {
     card: null as { w: number; h: number } | null,
   },
   small: {
-    scale: 0.9,
+    scale: 0.96,
     small: true,
-    colX: 22,
-    card: { w: 41, h: 11.8 },
+    colX: 22.5,
+    card: { w: 42, h: 11.4 },
   },
 };
 
@@ -245,6 +245,7 @@ function StackCard({
   const linearRotate = flat ? 0 : card.linearRotate ?? 0;
   const linearOffset = card.linearOffset ?? { x: 0, y: 0 };
   const restScale = scaleMul ?? target.scale ?? 1;
+  const startScale = isSmall ? 1 : stackScale;
   const sm = isSmall && card.targetSm ? card.targetSm : null;
   const endX = sm ? (colX != null ? Math.sign(sm.x) * colX : sm.x) : target.x;
   const endY = sm ? sm.y : target.y;
@@ -255,7 +256,7 @@ function StackCard({
     [progress, pointer.x, pointer.y],
     ([p, px, py]: number[]) => {
       const easeP = p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p;
-      const startX = isSmall ? linearOffset.x * 0.45 : linearOffset.x;
+      const startX = isSmall ? linearOffset.x * 0.52 : linearOffset.x;
       const tx = startX + (endX - startX) * easeP;
       const ty = linearOffset.y + (endY - linearOffset.y) * easeP;
 
@@ -266,14 +267,20 @@ function StackCard({
   );
 
   const rotate = useTransform(progress, [0, 1], [linearRotate, endRotate]);
-  const scale = useTransform(progress, [0, 1], [stackScale, restScale]);
+  const scale = useTransform(progress, [0, 1], [startScale, restScale]);
+  const width = useTransform(progress, (p) =>
+    isSmall && fixedCard ? `${43 + (fixedCard.w - 43) * p}vw` : `${fixedCard ? fixedCard.w : target.w}vw`
+  );
+  const height = useTransform(progress, (p) =>
+    isSmall && fixedCard ? `${26 + (fixedCard.h - 26) * p}vh` : `${fixedCard ? fixedCard.h : target.h}vh`
+  );
 
   return (
     <motion.div
       className="absolute left-1/2 top-1/2 will-change-transform"
       style={{
-        width: `${fixedCard ? fixedCard.w : target.w}vw`,
-        height: `${fixedCard ? fixedCard.h : target.h}vh`,
+        width,
+        height,
         zIndex: card.z ?? 1,
         translate,
         rotate,
