@@ -364,7 +364,10 @@ function BraseiroApp() {
         />
 
         <main className="pb-20 md:pb-0">
-          <Hero onOpenReserve={() => openReserve()} />
+          <Hero
+            onOpenReserve={() => openReserve()}
+            onOpenCardapio={() => openCardapio()}
+          />
           <InteractiveDishStage
             onOpenReserveWithNotes={(notes) => openReserve({ notes })}
             onOpenCardapio={() => openCardapio()}
